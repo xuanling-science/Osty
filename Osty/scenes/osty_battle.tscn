@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/creature_visuals/osty.tscn" id="1_osty"]
+
+[node name="OstyBattle" instance=ExtResource("1_osty")]
+
+[node name="FormVfx" type="Control" parent="." index="4"]
+unique_name_in_owner = true
+mouse_filter = 2

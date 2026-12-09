@@ -1,0 +1,13 @@
+{
+  "OSTY-RIBWRIGHT.title": "Osty",
+  "OSTY-RIBWRIGHT.titleObject": "Osty",
+  "OSTY-RIBWRIGHT.description": "A frame held together by bone joints and kept moving by a teal flame.",
+  "OSTY-RIBWRIGHT.pronounObject": "it",
+  "OSTY-RIBWRIGHT.pronounSubject": "it",
+  "OSTY-RIBWRIGHT.pronounPossessive": "its",
+  "OSTY-RIBWRIGHT.possessiveAdjective": "its",
+  "OSTY-RIBWRIGHT.cardsModifierTitle": "Cards for Osty",
+  "OSTY-RIBWRIGHT.cardsModifierDescription": "Use cards from the Osty card pool.",
+  "OSTY-RIBWRIGHT.banter.alive.endTurnPing": "[jitter]Clack... tap-tap-tap...[/jitter]\n[i](taps knuckles impatiently)[/i]",
+  "OSTY-RIBWRIGHT.banter.dead.endTurnPing": "[sine]Clack...[/sine]\n[i](scattered knuckles twitch)[/i]"
+}

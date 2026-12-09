@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Osty/scenes/osty_portrait_renderer.gd" id="1_renderer"]
+[ext_resource type="PackedScene" path="res://Osty/scenes/osty_character_select.tscn" id="2_select"]
+
+[node name="OstyPortraitRenderer" type="Node"]
+script = ExtResource("1_renderer")
+
+[node name="RosterViewport" type="SubViewport" parent="."]
+disable_3d = true
+size = Vector2i(1920, 1080)
+render_target_update_mode = 0
+
+[node name="Selection" parent="RosterViewport" instance=ExtResource("2_select")]

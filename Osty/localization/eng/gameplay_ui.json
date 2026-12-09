@@ -1,0 +1,15 @@
+{
+  "OSTY-SELECT_GRIP": "Choose cards to Grip.",
+  "OSTY-SELECT_TOSS": "Choose a card to Toss.",
+  "OSTY-SELECT_COAT": "Choose a card in hand to coat and Grip.",
+  "OSTY-SELECT_DISCARD_COAT": "Choose a card from your discard pile to put into your hand and Grip.",
+  "OSTY-SELECT_REPLICA": "Choose a card in hand to duplicate.",
+  "OSTY-SELECT_RETAIN": "Choose card(s) to gain Retain.",
+  "OSTY-GRIP_HUD_TITLE": "Bone Hand Grip ({Count}/{Cap})",
+  "OSTY-GRIP_HUD_GROW": "End of turn Grow +{Count} (ignores Calcify)",
+  "OSTY-GRIP_HUD_EXTRA_DAMAGE": "• Expanded Grip: Grip cap exceeds 3; all Toss damage +{Bonus}",
+  "OSTY-GRIP_HUD_EXTRA_HINT": "(Each Grip cap above 3 permanently grants +3 Toss damage)",
+  "OSTY-GRIP_HUD_CARD": "• {Card} (Est. Toss {Damage}, before target modifiers)",
+  "OSTY-GRIP_HUD_USED": "Special Toss draw: used this turn",
+  "OSTY-GRIP_HUD_READY": "Special Toss draw: ready this turn"
+}

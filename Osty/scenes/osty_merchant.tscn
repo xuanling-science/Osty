@@ -1,0 +1,12 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/creature_visuals/osty.tscn" id="1_osty"]
+[ext_resource type="Script" path="res://src/Core/Nodes/Screens/Shops/NMerchantCharacter.cs" id="2_merchant"]
+
+[node name="OstyMerchant" instance=ExtResource("1_osty")]
+script = ExtResource("2_merchant")
+metadata/osty_merchant = true
+
+[node name="Visuals" parent="." index="0"]
+position = Vector2(-22, -19)
+scale = Vector2(0.36, 0.36)

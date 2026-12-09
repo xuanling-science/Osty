@@ -1,0 +1,15 @@
+{
+  "OSTY-SELECT_GRIP": "选择要攥紧的手牌。",
+  "OSTY-SELECT_TOSS": "选择要掷出的手牌。",
+  "OSTY-SELECT_COAT": "选择手牌中的1张牌涂装并攥紧。",
+  "OSTY-SELECT_DISCARD_COAT": "选择弃牌堆中的1张牌放入手牌并攥紧。",
+  "OSTY-SELECT_REPLICA": "选择 1 张要复制的手牌。",
+  "OSTY-SELECT_RETAIN": "选择要获得保留的手牌。",
+  "OSTY-GRIP_HUD_TITLE": "骨手抓握（{Count}/{Cap} 指）",
+  "OSTY-GRIP_HUD_GROW": "回合结束时预计增生 +{Count}（不受钙化加成）",
+  "OSTY-GRIP_HUD_EXTRA_DAMAGE": "• 扩指手劲：当前攥紧上限超出基础 3 指，所有掷出伤害 +{Bonus}",
+  "OSTY-GRIP_HUD_EXTRA_HINT": "（攥紧上限每超过 3 指，所有掷出伤害永久 +3）",
+  "OSTY-GRIP_HUD_CARD": "• {Card}（预计掷出 {Damage} 伤害，未计目标修正）",
+  "OSTY-GRIP_HUD_USED": "特殊牌掷出抽牌：本回合已触发",
+  "OSTY-GRIP_HUD_READY": "特殊牌掷出抽牌：本回合可用"
+}
