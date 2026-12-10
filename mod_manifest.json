@@ -4,7 +4,7 @@
   "name": "Osty",
   "author": "xuanling",
   "description": "新增可选角色Osty及其骨量、抓握投掷与借骨骨债体系、91张专属卡牌（含2张先古牌、5张多人专属牌）、3张衍生牌、12件专属遗物、4瓶专属药水和先古之民对白。",
-  "version": "0.9.2",
+  "version": "0.9.5",
   "min_game_version": "0.114.0",
   "has_pck": true,
   "has_dll": true,

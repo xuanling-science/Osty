@@ -20,32 +20,16 @@ internal sealed class OstyGripHandControl
     // The Fool's arrow strip begins 206 units above and ends 10 units above the energy origin.
     private static readonly Vector2 HudOffset = new(-96, -212);
     private static readonly Vector2 HudSize = new(244, 228);
-    private static readonly Vector2 RenderPadding = new(22, 32);
+    private static readonly Vector2 RenderPadding = new(38, 52);
     private const float HudScale = 0.86f;
+    private const int RenderScale = 2;
     private const string FlameShaderPath = "res://Osty/shaders/grip_hand_flame.gdshader";
 
-    private readonly record struct BonePiece(string Art, Vector2 Offset, Vector2 Size, float Angle);
-
-    private static readonly BonePiece[] PalmBones =
-    [
-        new("indexB", new(-30, -12), new(15, 35), -23),
-        new("middleA", new(-13, -15), new(17, 40), -9),
-        new("middleB", new(6, -16), new(16, 41), 5),
-        new("ringB", new(24, -13), new(16, 36), 17),
-        new("knuckle3", new(37, 1), new(13, 23), 24),
-        new("knuckle1", new(-26, 13), new(24, 24), -16),
-        new("knuckle2", new(-7, 14), new(22, 23), 11),
-        new("knuckle1", new(16, 13), new(24, 21), 66),
-        new("knuckle3", new(-18, 29), new(23, 13), 12),
-        new("wrist", new(3, 30), new(23, 15), -13),
-        new("knuckle4", new(21, 27), new(15, 12), 19)
-    ];
-
-    private sealed class Finger(string[] segments, float length, float width)
+    private sealed class Finger(int firstPart, Vector2 root, Vector2[] segments)
     {
-        public readonly string[] Segments = segments;
-        public readonly float Length = length;
-        public readonly float Width = width;
+        public readonly int FirstPart = firstPart;
+        public readonly Vector2 Root = root;
+        public readonly Vector2[] Segments = segments;
         public CardModel? Card;
         public Tween? CurlTween;
         public Tween? LayoutTween;
@@ -57,11 +41,11 @@ internal sealed class OstyGripHandControl
 
     private readonly Finger[] _fingers =
     [
-        new(["thumbA", "thumbB"], 77, 23),
-        new(["indexA", "indexB", "indexC"], 106, 21),
-        new(["middleA", "middleB", "middleC"], 122, 21),
-        new(["ringA", "ringB", "ringC"], 107, 19),
-        new(["pinkyA", "middleB", "pinkyC"], 82, 16)
+        new(OstyHandAtlas.Thumb, new(-36, 1), [new(19, 32), new(14, 22), new(13, 29)]),
+        new(OstyHandAtlas.Index, new(-27, -29), [new(19, 35), new(15, 26), new(13, 21), new(12, 27)]),
+        new(OstyHandAtlas.Middle, new(-4, -34), [new(19, 36), new(16, 31), new(15, 24), new(14, 31)]),
+        new(OstyHandAtlas.Ring, new(20, -31), [new(17, 34), new(14, 25), new(13, 21), new(12, 27)]),
+        new(OstyHandAtlas.Pinky, new(36, -17), [new(15, 30), new(12, 20), new(10, 15), new(10, 23)])
     ];
     private readonly Control _view;
     private readonly Control _bones;
@@ -89,26 +73,33 @@ internal sealed class OstyGripHandControl
             Name = "GripHand", Position = HudOffset, Size = HudSize, Scale = Vector2.One * HudScale,
             MouseFilter = Control.MouseFilterEnum.Stop
         };
+        var renderSize = HudSize + RenderPadding * 2;
         var viewport = new SubViewport
         {
             Name = "BoneSilhouette",
-            Size = (Vector2I)(HudSize + RenderPadding * 2),
+            Size = (Vector2I)(renderSize * RenderScale),
+            CanvasTransform = Transform2D.Identity.Scaled(Vector2.One * RenderScale),
             Disable3D = true,
             TransparentBg = true,
             GuiDisableInput = true,
             RenderTargetUpdateMode = SubViewport.UpdateMode.WhenVisible
         };
-        _bones = new Control { Position = RenderPadding, Size = HudSize, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _bones = new Control
+        {
+            Position = RenderPadding, Size = HudSize, MouseFilter = Control.MouseFilterEnum.Ignore,
+            TextureFilter = CanvasItem.TextureFilterEnum.Linear
+        };
         _bones.Draw += Draw;
         viewport.AddChild(_bones);
         _view.AddChild(viewport);
 
         _flame = new ShaderMaterial { Shader = GD.Load<Shader>(FlameShaderPath) };
+        _flame.SetShaderParameter("render_scale", (float)RenderScale);
         _view.AddChild(new TextureRect
         {
-            Name = "BlueGhostflame", Position = -RenderPadding, Size = viewport.Size,
+            Name = "BlueGhostflame", Position = -RenderPadding, Size = renderSize,
             Texture = viewport.GetTexture(), Material = _flame, MouseFilter = Control.MouseFilterEnum.Ignore,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, TextureFilter = CanvasItem.TextureFilterEnum.Linear
         });
 
         _view.MouseEntered += () => { _hovered = true; RefreshTooltip(); };
@@ -184,8 +175,8 @@ internal sealed class OstyGripHandControl
 
     private static float SpreadAngle(int slot, int cap)
     {
-        float left = cap == 3 ? -29 : -57;
-        float right = cap == 5 ? 57 : 37;
+        float left = cap == 3 ? -15 : -58;
+        float right = cap == 5 ? 37 : 18;
         return Mathf.DegToRad(Mathf.Lerp(left, right, (float)slot / (cap - 1)));
     }
 
@@ -264,15 +255,24 @@ internal sealed class OstyGripHandControl
 
     private void Draw()
     {
-        var palm = new Vector2(HudSize.X * 0.5f, 180f + 3f * Mathf.Sin(_time * Mathf.Tau / 2.8f));
+        var palm = new Vector2(HudSize.X * 0.5f, 170f + 3f * Mathf.Sin(_time * Mathf.Tau / 2.8f));
         float pitch = -Mathf.Sin(_flick * Mathf.Pi) * 0.09f;
-        foreach (var bone in PalmBones)
-        {
-            _bones.DrawSetTransform(palm + bone.Offset.Rotated(pitch), pitch + Mathf.DegToRad(bone.Angle));
-            DrawPart(bone.Art, Vector2.Zero, bone.Size, Ivory);
-        }
+        _bones.DrawSetTransform(palm, pitch);
+        DrawPart(OstyHandAtlas.Palm, Vector2.Zero, new Vector2(89, 70), Colors.White);
+        DrawPart(OstyHandAtlas.Wrist, new Vector2(-2, 44), new Vector2(40, 17), Colors.White);
         for (int slot = 0; slot < _cap; slot++)
-            DrawFinger(palm, pitch, FingerAt(slot, _cap), slot);
+        {
+            var finger = FingerAt(slot, _cap);
+            if (finger.Curl < 0.25f)
+                DrawFinger(palm, pitch, finger, slot);
+        }
+        // A closing finger moves in front of the palm and its open neighbors.
+        for (int slot = 0; slot < _cap; slot++)
+        {
+            var finger = FingerAt(slot, _cap);
+            if (finger.Curl >= 0.25f)
+                DrawFinger(palm, pitch, finger, slot);
+        }
         _bones.DrawSetTransform(Vector2.Zero);
     }
 
@@ -281,32 +281,55 @@ internal sealed class OstyGripHandControl
         if (finger.Scale <= 0)
             return;
         float curl = Mathf.Clamp(finger.Curl, 0, 1);
-        float spread = finger.Angle;
-        var center = new Vector2(Mathf.Sin(spread) * 60f, -12f - Mathf.Cos(spread) * 39f);
-        var joint = palm + center.Rotated(pitch) + new Vector2(0, 7f * curl);
-        float openAngle = spread * 0.68f + pitch + Mathf.Sin(_time * 2.24f + slot) * 0.025f * (1 - curl);
-        float foldDirection = spread < 0 ? 1 : -1;
-        float width = finger.Width * finger.Scale;
+        var joint = palm + finger.Root.Rotated(pitch);
+        float openAngle = finger.Angle + pitch + Mathf.Sin(_time * 2.24f + slot) * 0.025f * (1 - curl);
+        var forward = Vector2.Up.Rotated(openAngle);
+        bool thumb = finger.FirstPart == OstyHandAtlas.Thumb;
         for (int index = 0; index < finger.Segments.Length; index++)
         {
             bool last = index == finger.Segments.Length - 1;
-            float fraction = index == 0 ? 0.46f : last ? 0.25f : 0.29f;
-            if (finger.Segments.Length == 2 && last)
-                fraction = 0.42f;
-            float length = finger.Length * fraction * finger.Scale * (1f - curl * (index == 0 ? 0.4f : 0.12f));
-            float turn = index == 0 ? 0.17f : last ? 2.28f : 1.16f;
-            float angle = openAngle + foldDirection * curl * turn;
-            _bones.DrawSetTransform(joint, angle);
-            DrawPart(finger.Segments[index], new Vector2(0, -length * 0.5f),
-                new Vector2(width * (1f - index * 0.11f), length), Ivory.Lerp(finger.Fire, last ? 0.38f * curl : 0));
-            joint += Vector2.Up.Rotated(angle) * (length + 3.5f * finger.Scale);
+            float closedLength = index == 0 ? 0.56f : last ? 0.73f : 0.69f;
+            Vector2 direction;
+            float visibleLength;
+            if (thumb)
+            {
+                var towardPalm = (-finger.Root).Normalized().Rotated(pitch);
+                direction = forward.Slerp(towardPalm.Rotated(-0.72f + index * 0.63f), curl);
+                visibleLength = Mathf.Lerp(1f, closedLength, curl);
+            }
+            else
+            {
+                // The raised root stays above the palm. The other bones turn toward the
+                // camera, foreshorten, then point down the same vertical finger lane.
+                var closed = new Vector2(-finger.Root.X * 0.0045f, index == 0 ? -1f : 1f)
+                    .Normalized().Rotated(pitch);
+                var projection = forward.Lerp(closed * closedLength, curl);
+                visibleLength = projection.Length();
+                direction = visibleLength > 0.001f ? projection / visibleLength : closed;
+                visibleLength = Mathf.Max(0.18f, visibleLength);
+            }
+            var size = finger.Segments[index] * finger.Scale;
+            size.X *= 1.12f * Mathf.Lerp(1f, last ? 1.65f : 1.52f, curl);
+            size.Y *= visibleLength;
+            float rotation = direction.Angle() + Mathf.Pi / 2f;
+            var center = new Vector2(0, -size.Y * 0.5f);
+            int part = finger.FirstPart + index;
+            if (curl >= 0.25f)
+            {
+                // The contact shadow separates the foreshortened bone from the ivory palm.
+                _bones.DrawSetTransform(joint + new Vector2(1.5f, 4f) * curl, rotation);
+                DrawPart(part, center, size + new Vector2(4f, 3f) * curl,
+                    new Color(0.17f, 0.12f, 0.22f, 0.76f * curl * curl));
+            }
+            _bones.DrawSetTransform(joint, rotation);
+            DrawPart(part, center, size, Colors.White.Lerp(finger.Fire, last ? 0.24f * curl : 0f));
+            joint += direction * (size.Y + 2.1f * finger.Scale);
         }
     }
 
-    private void DrawPart(string name, Vector2 position, Vector2 size, Color tint)
+    private void DrawPart(int part, Vector2 position, Vector2 size, Color tint)
     {
-        if (OstyHandAtlas.Get(name) is { } texture)
-            _bones.DrawTextureRect(texture, new Rect2(position - size / 2f, size), false, tint);
+        _bones.DrawTextureRect(OstyHandAtlas.Get(part), new Rect2(position - size / 2f, size), false, tint);
     }
 
     internal static Color TypeColor(CardType type) => type switch

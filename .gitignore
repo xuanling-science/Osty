@@ -1,0 +1,13 @@
+/dist/
+/bin/
+/obj/
+/.godot/
+/.vs/
+__pycache__/
+*.pyc
+*.log
+*.tmp
+*.user
+*.zip
+.env
+.env.*

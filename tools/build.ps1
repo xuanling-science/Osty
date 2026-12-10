@@ -171,7 +171,7 @@ $customPortraits += @("res://$modId/portraits/protector.tres",
     "res://$modId/icons/osty.ctex", "res://$modId/icons/osty_roster.ctex",
     "res://$modId/icons/osty_outline.res", "res://$modId/icons/bone_mass.res",
     "res://$modId/icons/osty_point.ctex", "res://$modId/icons/osty_paper.ctex",
-    "res://$modId/icons/osty_rock.ctex")
+    "res://$modId/icons/osty_rock.ctex", "res://$modId/icons/osty_grip_parts.ctex")
 $stockTextures = [System.Collections.Generic.HashSet[string]]::new()
 foreach ($file in Get-ChildItem -LiteralPath (Join-Path $project 'src') -Filter '*.cs' -Recurse) {
     $code = Get-Content -Raw -LiteralPath $file.FullName

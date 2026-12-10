@@ -203,6 +203,13 @@ func _prepare_icons(source: String, output: String) -> bool:
 		arm.convert(Image.FORMAT_RGBA8)
 		if not texture_tools.save_png_ctex(arm, output.path_join(stem + ".ctex")):
 			return false
+	var grip_parts := Image.load_from_file(source.path_join("osty_grip_parts.png"))
+	if grip_parts == null or grip_parts.get_size() != Vector2i(672, 432) or not grip_parts.detect_alpha():
+		push_error("Expected the transparent 7×3 floating hand atlas (96×144 per cell).")
+		return false
+	grip_parts.convert(Image.FORMAT_RGBA8)
+	if not texture_tools.save_png_ctex(grip_parts, output.path_join("osty_grip_parts.ctex")):
+		return false
 	# Character select fills its portrait texture from the selection scene at startup.
 	var roster := Image.create_empty(208, 320, false, Image.FORMAT_RGBA8)
 	return texture_tools.save_png_ctex(hud, output.path_join("osty.ctex")) and \

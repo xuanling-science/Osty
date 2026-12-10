@@ -1,6 +1,6 @@
 # Osty —《杀戮尖塔 2》独立角色模组（开发者协作手册）
 
-当前模组版本为 `0.9.2`。
+当前模组版本为 `0.9.5`。
 
 > 本文档面向模组开发组成员（程序 / 策划 / 美术 / 测试），涵盖环境搭建、代码架构、新增内容流程、STS2 引擎与 BaseLib 踩坑记录、协作规范及版本更新日志。
 
@@ -225,6 +225,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ..\verification\check-v4.ps1
 
 ## 6. Git 协作与仓库卫生规范
 
+项目仓库为 [xuanling-science/Osty](https://github.com/xuanling-science/Osty)。在项目目录使用 Git for Windows 和 PowerShell 运行以下命令。
+
+```powershell
+.\tools\sync-git.ps1 -Action Pull
+.\tools\sync-git.ps1 -Action Push -Message "说明本次修改"
+```
+
+`Pull` 要求工作区干净，只将本地 `main` 快进到远端。传入 `-Message` 时，`Push` 会提交项目内所有未被忽略的修改，然后推送到 `origin/main`。如果远端已有新提交，脚本会停下来保留本地改动。
+
+要同时更新仓库中 `Osty/` 的即装文件，先构建，再用 `.\tools\sync-git.ps1 -Action Push -Message "说明本次修改" -PublishBuild`。脚本会核对构建与源码版本，并同步安装说明。
+
 1. **推荐 `.gitignore`**：
    ```gitignore
    dist/
@@ -260,6 +271,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ..\verification\check-v4.ps1
 - **修复与底层优化**：
 - **验证记录**：
 -->
+
+### v0.9.5（2026-12-10）
+
+- **攥紧手势**：食指至小指在弯曲时先朝玩家方向缩短，再沿各自的指位向下覆盖掌心。
+
+### v0.9.4（2026-12-10）
+
+- **攥紧手势**：放大、加粗收拢后的指骨，使其更明显地扣到掌心前方，并加入遮挡阴影，增强小尺寸下的可辨识度。
+
+### v0.9.3（2026-12-10）
+
+- **战斗 HUD 美术**：重绘为手心朝向玩家的冷象牙白骨手。尖指保留细小的骨节间隙，外浅内深的蓝焰从手腕向上包围骨手。攥牌时对应的手指朝玩家扣入掌心。
 
 ### v0.9.2（2026-12-09）
 - **平衡性调整**（依据多人联机实战日志）：
