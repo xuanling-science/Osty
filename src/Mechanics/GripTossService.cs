@@ -42,8 +42,12 @@ internal static class GripTossService
     public static bool CanToss(Creature owner) =>
         owner.IsAlive && !CombatManager.Instance.IsOverOrEnding && owner.CombatState is { HittableEnemies.Count: > 0 };
 
-    public static bool IsGripped(CardModel card) =>
-        card.Pile?.Type == PileType.Hand && ExistingState(card.Owner.Creature)?.SlotOf(card) >= 0;
+    public static bool IsGripped(CardModel card)
+    {
+        if (card.Pile?.Type != PileType.Hand || ExistingState(card.Owner.Creature) is not { } state)
+            return false;
+        return state.SlotOf(card) >= 0 || ReferenceEquals(state.DedicatedCocoonSlot, card);
+    }
 
     public static void Release(CardModel card)
     {
@@ -52,6 +56,8 @@ internal static class GripTossService
         int slot = state.SlotOf(card);
         if (slot >= 0)
             state.FingerSlots[slot] = null;
+        if (ReferenceEquals(state.DedicatedCocoonSlot, card))
+            state.DedicatedCocoonSlot = null;
     }
 
     public static async Task<bool> GripAsync(PlayerChoiceContext context, CardModel card)
@@ -95,12 +101,13 @@ internal static class GripTossService
 
     public static CardType TossType(CardModel card) => (card as ITossBehaviorCard)?.EffectiveTossType ?? card.Type;
 
-    public static int BaseTossDamage(CardModel card, bool gripped, int externalBonus = 0)
+    public static int BaseTossDamage(CardModel card, bool gripped, int externalBonus = 0, Creature? throwerOverride = null)
     {
-        var owner = card.Owner.Creature;
+        var owner = throwerOverride ?? card.Owner.Creature;
         var state = ExistingState(owner);
         int boneBonus = TossType(card) == CardType.Attack ? BoneMassService.Current(owner) / 2 : 0;
-        int damage = (gripped ? 10 : 5) + boneBonus + CoatBonus(card) + externalBonus
+        int coatBonus = throwerOverride is null || throwerOverride == card.Owner.Creature ? CoatBonus(card) : 0;
+        int damage = (gripped ? 10 : 5) + boneBonus + coatBonus + externalBonus
             + (state?.ExtraGripCapTossDamageBonus ?? 0)
             + ((card as ITossBehaviorCard)?.ExtraTossDamage ?? 0)
             + (card is Cards.OstyBoneChunk ? (state?.GlobalBoneChunkTossBonus ?? 0) : 0);
@@ -158,23 +165,30 @@ internal static class GripTossService
         TossCardInternalAsync(context, card, preferredTarget, externalBonusDamage, forceAllEnemies, sequenceIndex,
             waiveDebtTossPenalty: false);
 
+    public static Task<bool> TossCardFromThrowerAsync(PlayerChoiceContext context, Player thrower, CardModel card,
+        Creature? preferredTarget = null, int externalBonusDamage = 0, bool forceAllEnemies = false,
+        int sequenceIndex = 0) =>
+        TossCardInternalAsync(context, card, preferredTarget, externalBonusDamage, forceAllEnemies, sequenceIndex,
+            waiveDebtTossPenalty: false, isReTossEcho: false, overrideWasGripped: false, throwerOverride: thrower);
+
     public static async Task<bool> TossCardInternalAsync(PlayerChoiceContext context, CardModel card, Creature? preferredTarget = null,
         int externalBonusDamage = 0, bool forceAllEnemies = false, int sequenceIndex = 0, bool waiveDebtTossPenalty = false,
-        bool isReTossEcho = false, bool? overrideWasGripped = null)
+        bool isReTossEcho = false, bool? overrideWasGripped = null, Player? throwerOverride = null)
     {
-        var player = card.Owner;
-        var owner = player.Creature;
+        var cardOwner = card.Owner;
+        var throwerPlayer = throwerOverride ?? cardOwner;
+        var owner = throwerPlayer.Creature;
+        bool crossOwner = throwerPlayer != cardOwner;
         if ((!isReTossEcho && card.Pile?.Type != PileType.Hand) || !CanToss(owner))
             return false;
 
         var combat = owner.CombatState!;
         var state = State(owner);
-        int slot = isReTossEcho ? -1 : state.SlotOf(card);
-        bool wasGripped = overrideWasGripped ?? (slot >= 0);
+        bool wasGripped = overrideWasGripped ?? (!crossOwner && !isReTossEcho && IsGripped(card));
         var behavior = card as ITossBehaviorCard;
         CardType type = TossType(card);
         bool special = type is CardType.Power or CardType.Status or CardType.Curse;
-        int damage = BaseTossDamage(card, wasGripped, externalBonusDamage);
+        int damage = BaseTossDamage(card, wasGripped, externalBonusDamage, owner);
         bool kept = false;
         var trajectory = OstyTossVisual.Capture(card, owner);
         bool wasExhausted = false;
@@ -189,7 +203,7 @@ internal static class GripTossService
             {
                 bool deferDebtConsume = card is Cards.OstyBoneDebt && !waiveDebtTossPenalty;
                 if (deferDebtConsume)
-                    BoneDebtService.State(owner).SuppressAutoDebtConsumeDispatch = true;
+                    BoneDebtService.State(cardOwner.Creature).SuppressAutoDebtConsumeDispatch = true;
                 try
                 {
                     await CardCmd.Exhaust(context, card);
@@ -198,7 +212,7 @@ internal static class GripTossService
                 finally
                 {
                     if (deferDebtConsume)
-                        BoneDebtService.State(owner).SuppressAutoDebtConsumeDispatch = false;
+                        BoneDebtService.State(cardOwner.Creature).SuppressAutoDebtConsumeDispatch = false;
                 }
             }
             else
@@ -217,7 +231,7 @@ internal static class GripTossService
 
         state.TossesThisCombat++;
         state.TossesThisTurn++;
-        player.PlayerCombatState?.RecalculateCardValues();
+        throwerPlayer.PlayerCombatState?.RecalculateCardValues();
 
         var enemies = combat.HittableEnemies;
         var thousandHands = owner.GetPower<ThousandHandsFakePower>();
@@ -226,7 +240,7 @@ internal static class GripTossService
             thousandHands.ShowTrigger();
         IReadOnlyList<Creature> targets = allEnemies ? enemies.ToArray()
             : [preferredTarget is not null && enemies.Contains(preferredTarget)
-                ? preferredTarget : player.RunState.Rng.CombatTargets.NextItem(enemies)!];
+                ? preferredTarget : throwerPlayer.RunState.Rng.CombatTargets.NextItem(enemies)!];
         OstyGripTossSfx.Throw(sequenceIndex, kept);
         OstyTossVisual.Throw(trajectory, targets, type);
         OstyGripTossSfx.Impact(allEnemies);
@@ -243,14 +257,14 @@ internal static class GripTossService
         if (special && !state.SpecialCardTossDrewThisTurn)
         {
             state.SpecialCardTossDrewThisTurn = true;
-            await CardPileCmd.Draw(context, 1, player);
+            await CardPileCmd.Draw(context, 1, throwerPlayer);
         }
         if (behavior is not null)
             await behavior.OnAfterTossedAsync(new(context, state, kept, waiveDebtTossPenalty, wasExhausted, wasGripped, isReTossEcho));
-        if (wasGripped && !state.FirstGrippedTossThisTurnTriggered)
+        if (!crossOwner && wasGripped && !state.FirstGrippedTossThisTurnTriggered)
         {
             state.FirstGrippedTossThisTurnTriggered = true;
-            if (player.Relics.OfType<ReturningKnuckle>().FirstOrDefault() is { } knuckle &&
+            if (throwerPlayer.Relics.OfType<ReturningKnuckle>().FirstOrDefault() is { } knuckle &&
                 !CombatManager.Instance.IsOverOrEnding)
                 await knuckle.RecoverEnergyAsync();
         }
@@ -258,7 +272,8 @@ internal static class GripTossService
         {
             await Cmd.Wait(0.08f);
             await TossCardInternalAsync(context, card, preferredTarget, externalBonusDamage, forceAllEnemies,
-                sequenceIndex, waiveDebtTossPenalty, isReTossEcho: true, overrideWasGripped: wasGripped);
+                sequenceIndex, waiveDebtTossPenalty, isReTossEcho: true, overrideWasGripped: wasGripped,
+                throwerOverride: throwerOverride);
         }
         return true;
     }
@@ -286,7 +301,9 @@ internal static class GripTossService
             return;
         state.TurnEndFinishedThisTurn = true;
 
-        int count = state.Count;
+        BoneCocoonService.IncubateAtTurnEnd(player.Creature);
+
+        int count = state.TurnEndGrippedCount;
         if (count == 0)
             return;
         await BoneMassService.GrowAsync(context, player.Creature, count);
@@ -295,7 +312,7 @@ internal static class GripTossService
         if (player.Creature.GetPower<EmberBetweenFingersPower>() is { } ember)
         {
             ember.ShowTrigger();
-            foreach (var card in state.GrippedCards())
+            foreach (var card in state.AllGrippedCards())
                 Coat(card, ember.Amount);
         }
         if (player.Creature.GetPower<FullGraspPower>() is { } fullGrasp)

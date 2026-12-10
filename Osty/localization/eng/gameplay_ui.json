@@ -11,5 +11,15 @@
   "OSTY-GRIP_HUD_EXTRA_HINT": "(Each Grip cap above 3 permanently grants +3 Toss damage)",
   "OSTY-GRIP_HUD_CARD": "• {Card} (Est. Toss {Damage}, before target modifiers)",
   "OSTY-GRIP_HUD_USED": "Special Toss draw: used this turn",
-  "OSTY-GRIP_HUD_READY": "Special Toss draw: ready this turn"
+  "OSTY-GRIP_HUD_READY": "Special Toss draw: ready this turn",
+  "OSTY-SELECT_ALLY_TOSS": "Choose an ally to hand over a card to Toss (optional).",
+  "OSTY-SELECT_LEND_TOSS": "Choose up to 1 card for Osty to Toss (optional).",
+  "OSTY-SELECT_ALLY_LOAN": "Choose up to 2 other players to receive a Bone Loan.",
+  "OSTY-SELECT_COCOON_SEAL": "Choose up to 1 card to seal in Osty's Bone Cocoon (optional).",
+  "OSTY-COCOON_EMPTY": "Empty Cocoon",
+  "OSTY-COCOON_SUMMARY": "Owner: {Owner} | Sealed: {Card} ({Steps}/{MaxSteps}, {Bonus})",
+  "OSTY-COCOON_BONUS_DMG": "1st hit +{Amount} dmg",
+  "OSTY-COCOON_BONUS_BLK": "1st Block +{Amount}",
+  "OSTY-COCOON_BONUS_COST": "Next play -{Amount} Energy",
+  "OSTY-COCOON_STORAGE": "Stored safely"
 }

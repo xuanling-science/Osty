@@ -11,6 +11,8 @@ internal sealed class GripTossCombatState
     public const int MaxGripCap = 5;
 
     public CardModel?[] FingerSlots { get; } = new CardModel?[MaxGripCap];
+    public Cards.OstyBoneCocoon? DedicatedCocoonSlot { get; set; }
+    public bool HasCocoonInHand => DedicatedCocoonSlot is { IsHatched: false, Pile.Type: MegaCrit.Sts2.Core.Entities.Cards.PileType.Hand };
     public int RawGripCap { get; set; } = BaseGripCap;
     public int EffectiveGripCap => Math.Min(MaxGripCap, RawGripCap);
     public int ExtraGripCapTossDamageBonus => Math.Max(0, EffectiveGripCap - BaseGripCap) * 3
@@ -20,6 +22,7 @@ internal sealed class GripTossCombatState
     public int TossesThisTurn { get; set; }
     public int GlobalBoneChunkTossBonus { get; set; }
     public int Count => FingerSlots.Count(card => card is not null);
+    public int TurnEndGrippedCount => Math.Min(MaxGripCap, Count + (HasCocoonInHand ? 1 : 0));
     public int FreeSlots => EffectiveGripCap - Count;
     public Dictionary<CardModel, int> PermanentTossBonus { get; } = new(ReferenceEqualityComparer.Instance);
     public HashSet<CardModel> BoomerangReturnedThisTurn { get; } = new(ReferenceEqualityComparer.Instance);
@@ -33,6 +36,9 @@ internal sealed class GripTossCombatState
     public bool TurnEndFinishedThisTurn { get; set; }
 
     public CardModel[] GrippedCards() => FingerSlots.OfType<CardModel>().ToArray();
+    public CardModel[] AllGrippedCards() => HasCocoonInHand
+        ? FingerSlots.OfType<CardModel>().Append(DedicatedCocoonSlot!).ToArray()
+        : GrippedCards();
     public int SlotOf(CardModel card) => Array.FindIndex(FingerSlots, candidate => ReferenceEquals(candidate, card));
 
     public void BeginTurn()

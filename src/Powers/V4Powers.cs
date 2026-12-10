@@ -16,6 +16,7 @@ using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.ValueProps;
 using Osty.Cards;
 using Osty.Mechanics;
 
@@ -135,7 +136,81 @@ public sealed class StripToAmmoPower() : OstyBuff("strip_to_ammo")
 
 public sealed class SharedMarrowPower() : OstyBuff("shared_marrow")
 {
+    public const int PlaysPerTurnLimit = 5;
+    private Creature? _boundAlly;
+    private int _pendingCover;
+    private bool _pendingPreserveByGuard;
+
+    internal Creature? BoundAlly => _boundAlly;
+    public override PowerStackType StackType => PowerStackType.Single;
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+        [new StringVar("AllyName", ""), new DynamicVar("Limit", PlaysPerTurnLimit), new DynamicVar("Grow", 1)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("GROW"), BoneTips.For("BONE_MASS_POWER")];
+
+    internal void BindAlly(Creature ally)
+    {
+        _boundAlly = ally;
+        if (DynamicVars["AllyName"] is StringVar nameVar)
+            nameVar.StringValue = ally.Player?.Character.Title.GetFormattedText() ?? ally.Name;
+    }
+
+    public override async Task AfterCardPlayed(PlayerChoiceContext context, CardPlay cardPlay)
+    {
+        if (_boundAlly is null || !Owner.IsAlive || Owner.CombatState is null || CombatManager.Instance.IsOverOrEnding)
+            return;
+        if (cardPlay.Card.Owner.Creature != _boundAlly)
+            return;
+
+        var state = BoneMassService.State(Owner);
+        if (state.SwornMasterPlaysUsedThisTurn >= PlaysPerTurnLimit)
+            return;
+
+        state.SwornMasterPlaysUsedThisTurn++;
+        Flash();
+        await BoneMassService.GrowAsync(context, Owner, 1, source: null);
+    }
+
+    public override decimal ModifyHpLostAfterOstyLate(Creature target, decimal amount, ValueProp props,
+        Creature? dealer, CardModel? cardSource)
+    {
+        if (_boundAlly is null || target != _boundAlly || !Owner.IsAlive || amount <= 0)
+            return amount;
+        if (!BoneMassService.IsEnemyAttack(target, props, dealer))
+            return amount;
+
+        int availableBone = BoneMassService.Current(Owner);
+        if (availableBone <= 0)
+            return amount;
+
+        int cover = (int)Math.Min(availableBone, decimal.Floor(amount));
+        if (cover <= 0)
+            return amount;
+
+        if (!DamagePreviewPatch.IsActive)
+        {
+            _pendingCover = cover;
+            _pendingPreserveByGuard = Owner.HasPower<AbsoluteBoneGuardPower>();
+        }
+
+        return amount - cover;
+    }
+
+    public override async Task AfterModifyingHpLostAfterOsty()
+    {
+        int cover = _pendingCover;
+        bool preserve = _pendingPreserveByGuard;
+        _pendingCover = 0;
+        _pendingPreserveByGuard = false;
+        if (cover <= 0 || !Owner.IsAlive || CombatManager.Instance.IsOverOrEnding)
+            return;
+
+        Flash();
+        if (preserve)
+            return;
+
+        if (Owner.GetPower<BoneMassPower>() is { } bonePower)
+            await BoneMassService.LoseToAttackAsync(bonePower, cover);
+    }
 }
 
 public sealed class CoveringBarragePower() : OstyBuff("covering_barrage")

@@ -73,21 +73,6 @@ internal static class BoneMassService
         State(owner).RecordGrowth(current);
         owner.Player?.Relics.OfType<BoneRubbingRelic>().FirstOrDefault()?.RefreshCounter();
         owner.Player?.PlayerCombatState?.RecalculateCardValues();
-        if (source is not null && owner.GetPower<SharedMarrowPower>() is { } shared && !CombatManager.Instance.IsOverOrEnding)
-        {
-            int share = ((amount + 1) / 2) * shared.Amount;
-            var allies = combat.PlayerCreatures.Where(c => c != owner && c.IsAlive).ToArray();
-            if (share > 0 && allies.Length > 0)
-            {
-                shared.ShowTrigger();
-                foreach (var ally in allies)
-                {
-                    if (owner.CombatState != combat || CombatManager.Instance.IsOverOrEnding)
-                        break;
-                    await GrowAsync(context, ally, share, source: null);
-                }
-            }
-        }
         if (owner.CombatState != combat || CombatManager.Instance.IsOverOrEnding)
             return;
         if (current - previous >= 5 && owner.Player is { } player)

@@ -16,6 +16,7 @@ internal sealed class BoneMassCombatState
     public bool BoneRubbingUsedThisTurn { get; set; }
     public bool OverclockedEnergyUsedThisRound { get; set; }
     public bool PendingOverclockedEnergy { get; set; }
+    public int SwornMasterPlaysUsedThisTurn { get; set; }
 
     internal void BeginTurn()
     {
@@ -29,6 +30,7 @@ internal sealed class BoneMassCombatState
         PlayedUnleashOrRampageThisTurn = false;
         BoneRubbingUsedThisTurn = false;
         OverclockedEnergyUsedThisRound = false;
+        SwornMasterPlaysUsedThisTurn = 0;
     }
 
     internal void RecordFreeStrip() => StripsThisTurn++;

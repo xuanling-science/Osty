@@ -12,6 +12,8 @@ using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using Osty.Character;
+using Osty.Mechanics;
 using Osty.Visuals;
 
 namespace Osty.Cards;
@@ -20,21 +22,34 @@ namespace Osty.Cards;
 public sealed class OstyBoneLoan() : OstyCard(0, CardType.Skill, CardRarity.Token, TargetType.Self,
     "osty_bone_loan", showInCardLibrary: false, fallbackPortrait: "osty_bone_chunk")
 {
+    internal Player? Lender { get; set; }
+
     public override CardPoolModel Pool => ModelDb.CardPool<TokenCardPool>();
     public override CardPoolModel VisualCardPool => ModelDb.CardPool<ColorlessCardPool>();
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [Growth(2)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.ForEnergy(this), HoverTipFactory.FromCard<OstyBoneDebt>(), BoneTips.For("GROW")];
+    protected override bool IsPlayable => Lender is null || Lender.Creature.IsAlive;
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         OstyDebtSfx.PlayLoan();
         await Energy(1);
         await Draw(context, 1);
-        if (IsUpgraded)
+        if (IsUpgraded && Owner.Character is Ribwright)
             await Grow(context, Number("Grow"));
-        await OstyBoneDebt.CreateInHandAsync(Owner, 1);
+        await BoneDebtService.GrantDebtToLenderAsync(context, Lender ?? Owner);
+    }
+
+    internal static async Task<CardModel> ShuffleIntoDrawAsync(Player borrower, Player lender)
+    {
+        var combat = borrower.Creature.CombatState!;
+        var loan = (OstyBoneLoan)combat.CreateCard<OstyBoneLoan>(borrower);
+        loan.Lender = lender;
+        await CardPileCmd.AddGeneratedCardToCombat(loan, PileType.Draw, borrower, CardPilePosition.Random);
+        OstyGripTossSfx.Chunk();
+        return loan;
     }
 
     internal static async Task<CardModel[]> CreateInHandAsync(Player player, int count, bool upgraded = false)

@@ -67,7 +67,8 @@ internal static class BoneDebtService
                 unchained++;
         }
 
-        return unchained * CollectionPenalty(owner);
+        int overflow = ExistingState(owner)?.PendingOverflowDebts ?? 0;
+        return (unchained + overflow) * CollectionPenalty(owner);
     }
 
     public static int ChainAllInHand(Player player)
@@ -127,12 +128,84 @@ internal static class BoneDebtService
     public static int TossPenalty(Creature owner) =>
         owner.HasPower<BoneCreditorPower>() ? 1 : 2;
 
+    public static async Task GrantDebtToLenderAsync(PlayerChoiceContext context, Player debtOwner)
+    {
+        if (debtOwner.Creature.CombatState is null || CombatManager.Instance.IsOverOrEnding)
+            return;
+
+        var state = State(debtOwner.Creature);
+        if (!debtOwner.Creature.IsAlive)
+        {
+            state.PendingReviveDebts++;
+            return;
+        }
+
+        if (PileType.Hand.GetPile(debtOwner).Cards.Count < 10)
+        {
+            await OstyBoneDebt.CreateInHandAsync(debtOwner, 1);
+            return;
+        }
+
+        state.PendingOverflowDebts++;
+        debtOwner.PlayerCombatState?.RecalculateCardValues();
+    }
+
+    public static void ScheduleFlushOverflowDebts(Player player)
+    {
+        if (!player.Creature.IsAlive || CombatManager.Instance.IsOverOrEnding)
+            return;
+        if (ExistingState(player.Creature) is not { PendingOverflowDebts: > 0, IsFlushingOverflowDebts: false })
+            return;
+        if (PileType.Hand.GetPile(player).Cards.Count >= 10)
+            return;
+        _ = FlushPendingOverflowDebtsAsync(player);
+    }
+
+    public static async Task FlushPendingOverflowDebtsAsync(Player player)
+    {
+        if (!player.Creature.IsAlive || CombatManager.Instance.IsOverOrEnding)
+            return;
+        if (ExistingState(player.Creature) is not { } state || state.IsFlushingOverflowDebts)
+            return;
+
+        state.IsFlushingOverflowDebts = true;
+        try
+        {
+            while (state.PendingOverflowDebts > 0 && player.Creature.IsAlive &&
+                !CombatManager.Instance.IsOverOrEnding &&
+                PileType.Hand.GetPile(player).Cards.Count < 10)
+            {
+                state.PendingOverflowDebts--;
+                await OstyBoneDebt.CreateInHandAsync(player, 1);
+            }
+        }
+        finally
+        {
+            state.IsFlushingOverflowDebts = false;
+        }
+    }
+
+    public static async Task FlushPendingReviveDebtsAsync(Player player)
+    {
+        if (!player.Creature.IsAlive || CombatManager.Instance.IsOverOrEnding)
+            return;
+        if (ExistingState(player.Creature) is not { PendingReviveDebts: > 0 } state)
+            return;
+
+        int count = state.PendingReviveDebts;
+        state.PendingReviveDebts = 0;
+        var ctx = new ThrowingPlayerChoiceContext();
+        for (int i = 0; i < count; i++)
+            await GrantDebtToLenderAsync(ctx, player);
+    }
+
     public static async Task CollectTurnEndDebtsAsync(PlayerChoiceContext context, Player player)
     {
         var owner = player.Creature;
         if (!owner.IsAlive || CombatManager.Instance.IsOverOrEnding)
             return;
 
+        var state = State(owner);
         var unchained = HandDebts(player).Where(card => !IsChained(card)).ToArray();
         int index = 0;
         foreach (var debt in unchained)
@@ -143,6 +216,23 @@ internal static class BoneDebtService
                 continue;
             await CollectSingleDebtAsync(context, player, debt, index++);
         }
+
+        // Settle any full-hand overflow debts still pending at collection time as normal defaults.
+        while (state.PendingOverflowDebts > 0 && owner.IsAlive && !CombatManager.Instance.IsOverOrEnding)
+        {
+            state.PendingOverflowDebts--;
+            int penalty = CollectionPenalty(owner);
+            state.DebtsResolvedThisCombat++;
+            state.DefaultsThisCombat++;
+            player.PlayerCombatState?.RecalculateCardValues();
+            OstyDebtSfx.DebtCollect(index);
+            int totalPenaltyLost = await ApplyDebtPenaltyAsync(context, owner, penalty);
+            if (owner.IsAlive && !CombatManager.Instance.IsOverOrEnding)
+                await DispatchDebtConsumedAsync(context, owner, index, isDefault: true, totalPenaltyLost: totalPenaltyLost);
+            index++;
+        }
+
+        state.TurnEndCollectionFinishedThisTurn = true;
     }
 
     public static async Task<bool> CollectSingleDebtAsync(PlayerChoiceContext context, Player player,

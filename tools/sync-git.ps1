@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [Parameter(Mandatory)]
     [ValidateSet('Push', 'Pull')]
@@ -35,25 +35,31 @@ function Copy-InstallBuild {
             throw "Build missing $name. Run tools/build.ps1 first."
         }
     }
-    $sourceVersion = (Get-Content -Raw -LiteralPath (Join-Path $project 'mod_manifest.json') | ConvertFrom-Json).version
-    $buildVersion = (Get-Content -Raw -LiteralPath (Join-Path $build 'mod_manifest.json') | ConvertFrom-Json).version
+    $sourceVersion = (Get-Content -Encoding UTF8 -Raw -LiteralPath (Join-Path $project 'mod_manifest.json') | ConvertFrom-Json).version
+    $buildVersion = (Get-Content -Encoding UTF8 -Raw -LiteralPath (Join-Path $build 'mod_manifest.json') | ConvertFrom-Json).version
     if (!$buildVersion -or $sourceVersion -ne $buildVersion) {
         throw 'The build version and source mod version differ. Build again before publishing.'
     }
-    $installVersion = (Get-Content -Raw -LiteralPath (Join-Path $install 'mod_manifest.json') | ConvertFrom-Json).version
     $instructionsPath = Join-Path $project '安装说明.txt'
     $instructions = Get-Content -Encoding UTF8 -Raw -LiteralPath $instructionsPath
+    $introduction = $instructions -split '\r?\n', 2 | Select-Object -First 1
+    if ($introduction -notmatch '\bv(?<version>\d+\.\d+\.\d+)\b') {
+        throw 'Could not read the mod version from the first line of the installation instructions.'
+    }
+    $installVersion = $Matches['version']
     foreach ($name in $names) {
         Copy-Item -LiteralPath (Join-Path $build $name) -Destination (Join-Path $install $name) -Force
     }
     if ($installVersion -and $installVersion -ne $buildVersion) {
-        $text = $instructions.Replace("v$installVersion", "v$buildVersion")
-        Set-Content -Encoding UTF8 -NoNewline -LiteralPath $instructionsPath -Value $text
+        $text = $instructions -replace "\bv$([regex]::Escape($installVersion))\b", "v$buildVersion"
+        [IO.File]::WriteAllText($instructionsPath, $text, [Text.UTF8Encoding]::new($true))
     }
 }
 
-$topLevel = Invoke-RepoGit rev-parse --show-toplevel
-if ([IO.Path]::GetFullPath($topLevel) -ne [IO.Path]::GetFullPath($project)) {
+# An empty prefix proves that Git is already at the worktree root, without
+# decoding a potentially non-ASCII path from Git's output in PowerShell 5.1.
+if ((Invoke-RepoGit rev-parse --is-inside-work-tree) -ne 'true' -or
+    (Invoke-RepoGit rev-parse --show-prefix)) {
     throw 'Run this script from a checkout of the Osty project itself.'
 }
 $urls = @(Invoke-RepoGit config --get-all remote.origin.url)

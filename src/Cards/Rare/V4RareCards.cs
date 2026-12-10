@@ -144,7 +144,7 @@ public sealed class OstyCreditReplica() : GripTossCard(1, CardType.Skill, CardRa
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        var selected = await SelectHandAsync(context, "SELECT_REPLICA");
+        var selected = await SelectHandAsync(context, "SELECT_REPLICA", filter: card => card is not OstyBoneCocoon);
         if (selected.FirstOrDefault() is { } source && !CombatManager.Instance.IsOverOrEnding)
         {
             var clone = source.CreateClone();

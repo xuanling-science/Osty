@@ -30,6 +30,9 @@ internal static class GripLeaveHandPatch
         {
             GripTossService.Release(card);
             BoneDebtService.UnchainOnLeaveHand(card);
+            if (card is Cards.OstyBoneCocoon cocoon)
+                BoneCocoonService.OnCocoonLeftHand(cocoon);
+            BoneDebtService.ScheduleFlushOverflowDebts(card.Owner);
         }
     }
 }
