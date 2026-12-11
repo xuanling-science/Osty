@@ -1,7 +1,7 @@
-﻿《Osty》独立角色模组 v0.9.9（内置 BaseLib 3.4.9 依赖）
+﻿《Osty》独立角色模组 v0.9.10（内置 BaseLib 3.4.9 依赖）
 
 【安装方法（解压即用）】
 1. 打开《杀戮尖塔 2》本地游戏目录下的 mods 文件夹（例如：Steam\steamapps\common\Slay the Spire 2\mods\）。
 2. 将本压缩包内的 Osty 和 BaseLib 两个文件夹直接解压到 mods 文件夹中。
    （若你的 mods 文件夹中已安装同版本或更新版本的 BaseLib，保留现有即可；若此前安装过旧版模组文件夹，请覆盖或删除旧文件夹避免重复加载。）
-3. 启动游戏，在模组列表中确认「Osty」v0.9.9 与「BaseLib」均已启用，即可在选人界面选择 Osty 爬塔！
+3. 启动游戏，在模组列表中确认「Osty」v0.9.10 与「BaseLib」均已启用，即可在选人界面选择 Osty 爬塔！
