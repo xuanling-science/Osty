@@ -184,7 +184,7 @@
   "OSTY-OSTY_STRIP_TO_AMMO.title": "拆骨造弹",
   "OSTY-OSTY_STRIP_TO_AMMO.description": "每当你单次失去至少{Threshold:diff()}点[gold]骨量[/gold]时，将1张[gold]骨块+[/gold]加入你的[gold]手牌[/gold]；若有空余指位，自动[gold]攥紧[/gold]。",
   "OSTY-OSTY_BORROWED_WALL_PUNCH.title": "这是啥？扔了",
-  "OSTY-OSTY_BORROWED_WALL_PUNCH.description": "造成{Damage:diff()}点伤害。\n选择另一名玩家，其可交出1张[gold]手牌[/gold]，由你向目标[gold]掷出[/gold]。",
+  "OSTY-OSTY_BORROWED_WALL_PUNCH.description": "造成{Damage:diff()}点伤害。\n选择另一名玩家的1张[gold]手牌[/gold]，向目标[gold]掷出[/gold]。",
   "OSTY-OSTY_LEND_A_HAND.title": "共业清算",
   "OSTY-OSTY_LEND_A_HAND.description": "对所有敌人造成{CalculatedDamage:diff()}点伤害。\n所有存活玩家的[gold]抽牌堆[/gold]、[gold]手牌[/gold]和[gold]弃牌堆[/gold]中，每有1张状态或诅咒牌，伤害增加{ExtraDamage:diff()}点（最多计{Cap:diff()}张）。",
   "OSTY-OSTY_JOINT_GUARANTOR.title": "联合骨契",

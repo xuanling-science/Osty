@@ -23,7 +23,7 @@ namespace Osty.Cards;
 
 /// <summary>
 /// 这是啥？扔了（替换《借壁重拳》）：罕见攻击，1费。
-/// 造成4(7)点伤害。选择另一名玩家，其可交出1张手牌，由你向目标掷出。
+/// 造成4(7)点伤害。选择另一名玩家的1张手牌，向目标掷出。
 /// </summary>
 [Pool(typeof(RibwrightCardPool))]
 public sealed class OstyBorrowedWallPunch() : OstyCard(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy,
@@ -39,13 +39,13 @@ public sealed class OstyBorrowedWallPunch() : OstyCard(1, CardType.Attack, CardR
         Player? chosenAlly = null;
         CardModel? lentCard = null;
 
-        // Step 1: Lock both players' choices BEFORE resolving body attack.
+        // Step 1: Osty chooses an ally (if multiple have throwable cards) and peeks their live hand to pick 1 card to Toss.
         if (combat is not null && !CombatManager.Instance.IsOverOrEnding)
         {
             static bool CanLendToToss(CardModel card) => card is not OstyBoneCocoon;
             var eligibleAllies = combat.Players
                 .Where(p => p != Owner && p.Creature.IsAlive &&
-                    !CombatManager.Instance.IsPlayerReadyToEndTurn(p) &&
+                    p.PlayerCombatState is not null &&
                     PileType.Hand.GetPile(p).Cards.Any(CanLendToToss))
                 .ToArray();
 
@@ -59,13 +59,12 @@ public sealed class OstyBorrowedWallPunch() : OstyCard(1, CardType.Attack, CardR
             }
 
             if (chosenAlly is not null && chosenAlly.Creature.IsAlive &&
-                !CombatManager.Instance.IsPlayerReadyToEndTurn(chosenAlly) &&
+                chosenAlly.PlayerCombatState is not null &&
                 !CombatManager.Instance.IsOverOrEnding &&
                 PileType.Hand.GetPile(chosenAlly).Cards.Any(CanLendToToss))
             {
-                var prefs = new CardSelectorPrefs(new LocString("gameplay_ui", "OSTY-SELECT_LEND_TOSS"), 0, 1);
-                var selected = await CardSelectCmd.FromHand(context, chosenAlly, prefs, CanLendToToss, this);
-                lentCard = selected.FirstOrDefault();
+                lentCard = await OstyAllyHandPeekService.SelectAllyCardToTossAsync(
+                    context, Owner, chosenAlly, CanLendToToss);
             }
         }
 

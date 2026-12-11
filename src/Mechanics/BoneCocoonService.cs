@@ -274,7 +274,7 @@ internal static class BoneCocoonService
 
     public static async Task HatchAllForHolderAsync(PlayerChoiceContext context, Creature holder)
     {
-        if (holder.Player is not { } player)
+        if (holder.Player is not { PlayerCombatState: not null } player)
             return;
         var cocoons = new List<OstyBoneCocoon>();
         if (GripTossService.ExistingState(holder)?.DedicatedCocoonSlot is { } slotCocoon)
