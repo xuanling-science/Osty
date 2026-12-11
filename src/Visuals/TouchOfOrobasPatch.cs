@@ -13,18 +13,16 @@ internal static class TouchOfOrobasPatch
     [HarmonyPostfix]
     private static void RegisterStarterUpgrade(ref Dictionary<ModelId, RelicModel> __result)
     {
-        var starterId = ModelDb.Relic<PhalanxCore>().Id;
         var upgraded = ModelDb.Relic<SoulfirePhalanxCore>();
-        __result[starterId] = upgraded;
+        __result[ModelDb.Relic<PhalanxCore>().Id] = upgraded;
+        __result[ModelDb.Relic<OverclockedBoneCore>().Id] = upgraded;
     }
 
     [HarmonyPatch(nameof(TouchOfOrobas.GetUpgradedStarterRelic))]
     [HarmonyPostfix]
     private static void GuardAgainstCirclet(RelicModel starterRelic, ref RelicModel __result)
     {
-        if (starterRelic is PhalanxCore)
-            __result = ModelDb.Relic<SoulfirePhalanxCore>();
-        else if (starterRelic is OverclockedBoneCore && __result is Circlet)
-            __result = ModelDb.Relic<SoulfirePhalanxCore>();
+        if (starterRelic is PhalanxCore or OverclockedBoneCore && __result is not SoulfirePhalanxCore)
+            __result = ModelDb.Relic<SoulfirePhalanxCore>().ToMutable();
     }
 }

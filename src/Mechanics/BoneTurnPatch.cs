@@ -1,8 +1,10 @@
 using System.Collections.Generic;
-using System.Linq;
+using System.Threading.Tasks;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Hooks;
 using Osty.Relics;
 
@@ -28,5 +30,43 @@ internal static class BoneTurnPatch
                     statusRelic.OnPlayerTurnBegin();
             }
         }
+    }
+}
+
+[HarmonyPatch(typeof(Hook), nameof(Hook.AfterEnergyReset))]
+internal static class BonePendingEnergyPatch
+{
+    private static void Postfix(Player player, ref Task __result)
+    {
+        if (BoneMassService.ExistingState(player.Creature) is { PendingNextTurnEnergy: > 0 })
+            __result = PayOutAsync(__result, player);
+    }
+
+    private static async Task PayOutAsync(Task original, Player player)
+    {
+        await original;
+        if (!player.Creature.IsAlive || CombatManager.Instance.IsOverOrEnding)
+            return;
+        if (BoneMassService.ExistingState(player.Creature) is not { PendingNextTurnEnergy: > 0 } state)
+            return;
+        int energy = state.PendingNextTurnEnergy;
+        state.PendingNextTurnEnergy = 0;
+        await PlayerCmd.GainEnergy(energy, player);
+    }
+}
+
+[HarmonyPatch(typeof(Hook), nameof(Hook.AfterPreventingDeath))]
+internal static class BoneAfterPreventingDeathPatch
+{
+    private static void Postfix(Creature creature, ref Task __result)
+    {
+        if (BoneMassService.ExistingState(creature) is { PendingLethalPostLossCallbacks.Count: > 0 })
+            __result = FlushAsync(__result, creature);
+    }
+
+    private static async Task FlushAsync(Task original, Creature creature)
+    {
+        await original;
+        await BoneMassService.FlushPendingLethalPostLossAsync(creature);
     }
 }

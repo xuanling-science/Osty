@@ -110,10 +110,11 @@ public sealed class OssifyExcessPower() : OstyBuff("ossify_excess")
         if (side != Owner.Side || !participants.Contains(Owner) || !Owner.IsAlive || Owner.Block <= 0)
             return;
         int pct = Math.Min(100, Amount);
-        int gain = (int)Math.Ceiling(Owner.Block * pct / 100m);
+        int gain = Math.Min(Owner.Block, (int)Math.Ceiling(Owner.Block * pct / 100m));
         if (gain <= 0)
             return;
         Flash();
+        await CreatureCmd.LoseBlock(context, Owner, gain, Owner);
         await BoneMassService.GrowAsync(context, Owner, gain, source: null);
     }
 }
@@ -139,9 +140,9 @@ public sealed class SharedMarrowPower() : OstyBuff("shared_marrow")
     public const int PlaysPerTurnLimit = 5;
     private Creature? _boundAlly;
     private int _pendingCover;
-    private bool _pendingPreserveByGuard;
 
     internal Creature? BoundAlly => _boundAlly;
+    internal int PendingCover => _pendingCover;
     public override PowerStackType StackType => PowerStackType.Single;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         [new StringVar("AllyName", ""), new DynamicVar("Limit", PlaysPerTurnLimit), new DynamicVar("Grow", 1)];
@@ -171,7 +172,7 @@ public sealed class SharedMarrowPower() : OstyBuff("shared_marrow")
     }
 
     public override decimal ModifyHpLostAfterOstyLate(Creature target, decimal amount, ValueProp props,
-        Creature? dealer, CardModel? cardSource)
+        Creature? dealer, CardModel? cardSource, DamagePreviewTiming timing)
     {
         if (_boundAlly is null || target != _boundAlly || !Owner.IsAlive || amount <= 0)
             return amount;
@@ -186,11 +187,8 @@ public sealed class SharedMarrowPower() : OstyBuff("shared_marrow")
         if (cover <= 0)
             return amount;
 
-        if (!DamagePreviewPatch.IsActive)
-        {
+        if (timing == DamagePreviewTiming.None && !DamagePreviewPatch.IsActive)
             _pendingCover = cover;
-            _pendingPreserveByGuard = Owner.HasPower<AbsoluteBoneGuardPower>();
-        }
 
         return amount - cover;
     }
@@ -198,18 +196,18 @@ public sealed class SharedMarrowPower() : OstyBuff("shared_marrow")
     public override async Task AfterModifyingHpLostAfterOsty()
     {
         int cover = _pendingCover;
-        bool preserve = _pendingPreserveByGuard;
         _pendingCover = 0;
-        _pendingPreserveByGuard = false;
         if (cover <= 0 || !Owner.IsAlive || CombatManager.Instance.IsOverOrEnding)
             return;
 
         Flash();
-        if (preserve)
-            return;
-
         if (Owner.GetPower<BoneMassPower>() is { } bonePower)
             await BoneMassService.LoseToAttackAsync(bonePower, cover);
+        if (Owner.IsAlive && !CombatManager.Instance.IsOverOrEnding &&
+            Owner.GetPower<AbsoluteBoneGuardPower>() is { } guard)
+        {
+            await guard.RecordAttackBoneAbsorbedAsync(cover);
+        }
     }
 }
 

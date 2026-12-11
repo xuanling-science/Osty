@@ -67,8 +67,7 @@ internal static class BoneDebtService
                 unchained++;
         }
 
-        int overflow = ExistingState(owner)?.PendingOverflowDebts ?? 0;
-        return (unchained + overflow) * CollectionPenalty(owner);
+        return unchained * CollectionPenalty(owner);
     }
 
     public static int ChainAllInHand(Player player)
@@ -133,56 +132,14 @@ internal static class BoneDebtService
         if (debtOwner.Creature.CombatState is null || CombatManager.Instance.IsOverOrEnding)
             return;
 
-        var state = State(debtOwner.Creature);
         if (!debtOwner.Creature.IsAlive)
         {
-            state.PendingReviveDebts++;
+            State(debtOwner.Creature).PendingReviveDebts++;
             return;
         }
 
-        if (PileType.Hand.GetPile(debtOwner).Cards.Count < 10)
-        {
-            await OstyBoneDebt.CreateInHandAsync(debtOwner, 1);
-            return;
-        }
-
-        state.PendingOverflowDebts++;
-        debtOwner.PlayerCombatState?.RecalculateCardValues();
-    }
-
-    public static void ScheduleFlushOverflowDebts(Player player)
-    {
-        if (!player.Creature.IsAlive || CombatManager.Instance.IsOverOrEnding)
-            return;
-        if (ExistingState(player.Creature) is not { PendingOverflowDebts: > 0, IsFlushingOverflowDebts: false })
-            return;
-        if (PileType.Hand.GetPile(player).Cards.Count >= 10)
-            return;
-        _ = FlushPendingOverflowDebtsAsync(player);
-    }
-
-    public static async Task FlushPendingOverflowDebtsAsync(Player player)
-    {
-        if (!player.Creature.IsAlive || CombatManager.Instance.IsOverOrEnding)
-            return;
-        if (ExistingState(player.Creature) is not { } state || state.IsFlushingOverflowDebts)
-            return;
-
-        state.IsFlushingOverflowDebts = true;
-        try
-        {
-            while (state.PendingOverflowDebts > 0 && player.Creature.IsAlive &&
-                !CombatManager.Instance.IsOverOrEnding &&
-                PileType.Hand.GetPile(player).Cards.Count < 10)
-            {
-                state.PendingOverflowDebts--;
-                await OstyBoneDebt.CreateInHandAsync(player, 1);
-            }
-        }
-        finally
-        {
-            state.IsFlushingOverflowDebts = false;
-        }
+        // If the lender's hand is full (10 cards), STS2 overflows the generated Bone Debt straight to Discard.
+        await OstyBoneDebt.CreateInHandAsync(debtOwner, 1);
     }
 
     public static async Task FlushPendingReviveDebtsAsync(Player player)
@@ -215,21 +172,6 @@ internal static class BoneDebtService
             if (debt.Pile?.Type != PileType.Hand || IsChained(debt))
                 continue;
             await CollectSingleDebtAsync(context, player, debt, index++);
-        }
-
-        // Settle any full-hand overflow debts still pending at collection time as normal defaults.
-        while (state.PendingOverflowDebts > 0 && owner.IsAlive && !CombatManager.Instance.IsOverOrEnding)
-        {
-            state.PendingOverflowDebts--;
-            int penalty = CollectionPenalty(owner);
-            state.DebtsResolvedThisCombat++;
-            state.DefaultsThisCombat++;
-            player.PlayerCombatState?.RecalculateCardValues();
-            OstyDebtSfx.DebtCollect(index);
-            int totalPenaltyLost = await ApplyDebtPenaltyAsync(context, owner, penalty);
-            if (owner.IsAlive && !CombatManager.Instance.IsOverOrEnding)
-                await DispatchDebtConsumedAsync(context, owner, index, isDefault: true, totalPenaltyLost: totalPenaltyLost);
-            index++;
         }
 
         state.TurnEndCollectionFinishedThisTurn = true;
@@ -335,15 +277,6 @@ internal static class BoneDebtService
             return;
 
         var state = State(owner);
-        if (state.PendingMortgageGrowCharges.Count > 0)
-        {
-            int grow = state.PendingMortgageGrowCharges.Dequeue();
-            await BoneMassService.GrowAsync(context, owner, grow);
-        }
-
-        if (owner.CombatState != combat || CombatManager.Instance.IsOverOrEnding)
-            return;
-
         if (owner.GetPower<UsuryBacklashPower>() is { } backlash &&
             owner.Player is { } player &&
             combat.HittableEnemies is { Count: > 0 } enemies &&

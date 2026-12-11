@@ -28,7 +28,7 @@ public sealed class OstyFetch() : OstyCard(1, CardType.Attack, CardRarity.Common
     {
         bool first = BoneMassService.State(Bearer).IsFirstFetch();
         await Hit(context, play);
-        if (first)
+        if (first && Bearer.IsAlive && !CombatManager.Instance.IsOverOrEnding)
             await Draw(context, Number("Draw"));
     }
     protected override void OnUpgrade()
@@ -46,6 +46,8 @@ public sealed class OstyHighFive() : OstyCard(1, CardType.Attack, CardRarity.Com
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await HitAll(context, play, DynamicVars.Damage.BaseValue);
+        if (!Bearer.IsAlive || CombatManager.Instance.IsOverOrEnding)
+            return;
         foreach (var enemy in CombatState!.HittableEnemies.ToArray())
             await PowerCmd.Apply<VulnerablePower>(context, enemy, Number("Vulnerable"), Bearer, this);
     }
@@ -125,7 +127,9 @@ public sealed class OstyBoneToss() : OstyCard(1, CardType.Attack, CardRarity.Tok
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await Hit(context, play);
-        if (await Strip(context, Number("Strip")) && play.Target!.IsAlive)
+        if (play.Target is { IsAlive: true } && Bearer.IsAlive && !CombatManager.Instance.IsOverOrEnding &&
+            await Strip(context, Number("Strip")) && play.Target.IsAlive && Bearer.IsAlive &&
+            !CombatManager.Instance.IsOverOrEnding)
             await Attack(play, Number("SecondDamage")).Targeting(play.Target).Execute(context);
     }
     protected override void OnUpgrade()
@@ -233,7 +237,7 @@ public sealed class OstyStripDraw() : OstyCard(0, CardType.Skill, CardRarity.Com
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("STRIP")];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        if (await Strip(context, Number("Strip")))
+        if (await Strip(context, Number("Strip")) && Bearer.IsAlive && !CombatManager.Instance.IsOverOrEnding)
             await Draw(context, 2);
     }
     protected override void OnUpgrade() => Upgrade("Strip", -1);
@@ -279,7 +283,7 @@ public sealed class OstyScavengeBone() : OstyCard(1, CardType.Skill, CardRarity.
     protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(6, ValueProp.Move), Growth(4)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("GROW")];
     private protected override bool IsConditionalEffectActive =>
-        IsMutable && BoneMassService.ActiveState(Bearer)?.LostBoneThisTurn == true;
+        CombatState is not null && IsMutable && BoneMassService.ActiveState(Bearer)?.LostBoneThisTurn == true;
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await Block(play);

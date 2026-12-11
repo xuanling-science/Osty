@@ -45,7 +45,7 @@ public sealed class OstyBoneChunk() : OstyCard(0, CardType.Skill, CardRarity.Tok
 
     internal static async Task<CardModel[]> CreateInHandAsync(Player player, int count, bool upgraded = false)
     {
-        if (player.Creature.CombatState is not { } combat || !CombatManager.Instance.IsInProgress)
+        if (count <= 0 || player.Creature.CombatState is not { } combat || !CombatManager.Instance.IsInProgress)
             return [];
 
         var cards = Enumerable.Range(0, count).Select(_ => (CardModel)combat.CreateCard<OstyBoneChunk>(player)).ToArray();

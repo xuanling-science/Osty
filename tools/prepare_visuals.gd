@@ -189,8 +189,9 @@ func _fit_item_art(icon: Image, canvas: int, max_span: int) -> Image:
 
 
 func _prepare_icons(source: String, output: String) -> bool:
-	var bone := _render_icon(source.path_join("bone_mass.png"))
-	var hud := _render_icon(source.path_join("osty.png"))
+	var bone := _render_icon(source.path_join("bone_mass.png"), 192, 170)
+	# Vanilla character_icon_*.png assets are 85x85 (used by Run History at KeepSize).
+	var hud := _render_icon(source.path_join("osty.png"), 85, 77)
 	if bone == null or hud == null:
 		return false
 	# All treasure-room poses share the same canvas, wrist position and flame tail.
@@ -214,11 +215,11 @@ func _prepare_icons(source: String, output: String) -> bool:
 	var roster := Image.create_empty(208, 320, false, Image.FORMAT_RGBA8)
 	return texture_tools.save_png_ctex(hud, output.path_join("osty.ctex")) and \
 		texture_tools.save_png_ctex(roster, output.path_join("osty_roster.ctex")) and \
-		_save_texture(texture_tools.outline(hud), output.path_join("osty_outline.res")) and \
+		_save_texture(_make_relic_outline(hud), output.path_join("osty_outline.res")) and \
 		_save_texture(bone, output.path_join("bone_mass.res"))
 
 
-func _render_icon(path: String) -> Image:
+func _render_icon(path: String, canvas: int = 192, max_span: int = 170) -> Image:
 	var icon := Image.load_from_file(path)
 	if icon == null or icon.is_empty() or not icon.detect_alpha():
 		push_error("Could not load transparent icon " + path)
@@ -235,9 +236,9 @@ func _render_icon(path: String) -> Image:
 		push_error("Icon has no visible pixels " + path)
 		return null
 	icon = icon.get_region(bounds)
-	var ratio := 170.0 / maxi(bounds.size.x, bounds.size.y)
+	var ratio := float(max_span) / maxi(bounds.size.x, bounds.size.y)
 	icon.resize(roundi(bounds.size.x * ratio), roundi(bounds.size.y * ratio), Image.INTERPOLATE_LANCZOS)
-	var tile := Image.create_empty(192, 192, false, Image.FORMAT_RGBA8)
+	var tile := Image.create_empty(canvas, canvas, false, Image.FORMAT_RGBA8)
 	tile.blit_rect(icon, Rect2i(Vector2i.ZERO, icon.get_size()), (tile.get_size() - icon.get_size()) / 2)
 	return tile
 
@@ -272,6 +273,7 @@ func _verify_selection() -> bool:
 func _verify_character_icon(texture: Texture2D) -> bool:
 	var outline := load(ICON_OUTLINE) as Texture2D
 	if not texture is CompressedTexture2D or texture.resource_path != ICON_TEXTURE or \
+			texture.get_size() != Vector2(85, 85) or \
 			outline == null or outline.get_size() != texture.get_size():
 		push_error("Invalid character icon or outline resource.")
 		return false

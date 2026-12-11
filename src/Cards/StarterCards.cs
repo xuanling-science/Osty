@@ -32,6 +32,7 @@ public sealed class OstyPoke() : CustomCardModel(1, CardType.Attack, CardRarity.
 [Pool(typeof(RibwrightCardPool))]
 public sealed class OstyDefend() : CustomCardModel(1, CardType.Skill, CardRarity.Basic, TargetType.Self)
 {
+    public override bool GainsBlock => true;
     public override string CustomPortraitPath => "res://Osty/portraits/starter_defend.res";
     protected override HashSet<CardTag> CanonicalTags => [CardTag.Defend];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(5, ValueProp.Move)];

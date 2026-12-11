@@ -29,13 +29,16 @@ internal static class OstyTossVisual
 
     public static void Throw(Origin? origin, IReadOnlyList<Creature> targets, CardType type)
     {
-        if (origin is not { } start || NCombatRoom.Instance is not { } room)
+        if (origin is not { } start || NCombatRoom.Instance is not { } room ||
+            !GodotObject.IsInstanceValid(room) || !room.IsInsideTree())
             return;
         Control layer = room.CombatVfxContainer;
+        if (!GodotObject.IsInstanceValid(layer) || !layer.IsInsideTree())
+            return;
         Transform2D local = layer.GetGlobalTransform().AffineInverse();
         foreach (var target in targets)
         {
-            if (room.GetCreatureNode(target) is { } node)
+            if (room.GetCreatureNode(target) is { } node && GodotObject.IsInstanceValid(node))
                 _ = new OstyTossProjectile(layer, local * start.Position, local * node.VfxSpawnPosition,
                     start.Art, OstyGripHandControl.TypeColor(type));
         }
@@ -49,7 +52,7 @@ internal sealed class OstyTossProjectile
     private readonly Vector2 _end;
     private readonly Texture2D? _art;
     private readonly Color _tint;
-    private readonly SceneTree _tree;
+    private SceneTree? _tree;
     private float _elapsed;
 
     public OstyTossProjectile(Control layer, Vector2 start, Vector2 end, Texture2D? art, Color tint)
@@ -58,17 +61,34 @@ internal sealed class OstyTossProjectile
         _end = end;
         _art = art;
         _tint = tint;
-        _tree = layer.GetTree();
-        _tree.ProcessFrame += Advance;
-        _view.TreeExiting += () => _tree.ProcessFrame -= Advance;
         _view.Draw += Draw;
+        _view.TreeExiting += Detach;
         layer.AddChild(_view);
+        if (_view.IsInsideTree() && _view.GetTree() is { } tree)
+        {
+            _tree = tree;
+            _tree.ProcessFrame += Advance;
+        }
+    }
+
+    private void Detach()
+    {
+        if (_tree is not null)
+        {
+            _tree.ProcessFrame -= Advance;
+            _tree = null;
+        }
     }
 
     private Vector2 At(float t) => _start.Lerp(_end, t) + Vector2.Up * (110 * 4 * t * (1 - t));
 
     private void Advance()
     {
+        if (!GodotObject.IsInstanceValid(_view) || !_view.IsInsideTree())
+        {
+            Detach();
+            return;
+        }
         _elapsed += (float)_view.GetProcessDeltaTime();
         if (_elapsed > 0.36f)
             _view.QueueFree();

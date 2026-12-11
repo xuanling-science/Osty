@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Godot;
+using HarmonyLib;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using Osty.Mechanics;
@@ -62,6 +63,14 @@ internal sealed class CardGripOverlayHelper
         _currentFrame.Clear();
     }
 
+    public void Clear() => Refresh(null);
+
+    internal static void HideOnCard(NCard card)
+    {
+        if (card.GetNodeOrNull<Control>("CardContainer") is { } container)
+            container.GetNodeOrNull<Control>(OverlayName)?.Hide();
+    }
+
     private static Control Create(Control container)
     {
         var overlay = new Control { Name = OverlayName, MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -73,11 +82,11 @@ internal sealed class CardGripOverlayHelper
         edge.AddThemeStyleboxOverride("panel", Edge);
         var badge = new TextureRect
         {
-            Name = "Badge", Position = new Vector2(-26, -239), Size = new Vector2(52, 52), ZIndex = 3,
+            Name = "Badge", Position = new Vector2(-26, -239), Size = new Vector2(52, 52),
             MouseFilter = Control.MouseFilterEnum.Ignore, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             Texture = GD.Load<Texture2D>("res://Osty/items/grip_claw_badge.res")
         };
-        var label = new Label { Name = "CoatBonus", ZIndex = 3, MouseFilter = Control.MouseFilterEnum.Ignore };
+        var label = new Label { Name = "CoatBonus", MouseFilter = Control.MouseFilterEnum.Ignore };
         label.AddThemeColorOverride("font_color", new Color("A8FFF0"));
         label.AddThemeColorOverride("font_outline_color", new Color("161224"));
         label.AddThemeFontSizeOverride("font_size", 24);
@@ -87,5 +96,15 @@ internal sealed class CardGripOverlayHelper
         overlay.AddChild(label);
         container.AddChild(overlay);
         return overlay;
+    }
+}
+
+[HarmonyPatch(typeof(NCard), nameof(NCard.OnFreedToPool))]
+internal static class OstyCardPoolOverlayCleanupPatch
+{
+    private static void Postfix(NCard __instance)
+    {
+        CardGripOverlayHelper.HideOnCard(__instance);
+        CardDebtChainVisualHelper.HideOnCard(__instance);
     }
 }

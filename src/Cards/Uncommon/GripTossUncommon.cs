@@ -65,7 +65,8 @@ public sealed class OstyReleaseVolley() : GripTossCard(1, CardType.Power, CardRa
 [Pool(typeof(RibwrightCardPool))]
 public sealed class OstyFistCrush() : GripTossCard(2, CardType.Skill, CardRarity.Uncommon, TargetType.Self, "osty_fist_crush")
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Grow", 5), new BlockVar(4, ValueProp.Move)];
+    public override bool GainsBlock => true;
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Grow", 5), new BlockVar(4, ValueProp.Unpowered)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("GRIP"), BoneTips.For("GROW")];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
@@ -83,10 +84,11 @@ public sealed class OstyFistCrush() : GripTossCard(2, CardType.Skill, CardRarity
             await CardCmd.Discard(context, card);
             discarded++;
         }
-        if (discarded > 0 && !CombatManager.Instance.IsOverOrEnding)
+        if (discarded > 0 && Bearer.IsAlive && !CombatManager.Instance.IsOverOrEnding)
         {
             await Grow(context, discarded * Number("Grow"));
-            await Block(play, discarded * Number("Block"));
+            if (Bearer.IsAlive && !CombatManager.Instance.IsOverOrEnding)
+                await CreatureCmd.GainBlock(Bearer, discarded * Number("Block"), ValueProp.Unpowered, null);
         }
     }
 

@@ -34,7 +34,7 @@ public sealed class ReleaseVolleyPower() : GripTossPower("release_volley")
         ShowTrigger();
         var gripped = GripTossService.State(Owner).GrippedCards();
         await GripTossService.TossSequenceAsync(context, gripped, interval: 0.12f);
-        if (!CombatManager.Instance.IsOverOrEnding)
+        if (Owner.IsAlive && !CombatManager.Instance.IsOverOrEnding)
             await CardPileCmd.Draw(context, Amount, player);
     }
 }

@@ -1,13 +1,18 @@
 {
-  "OSTY-RIBWRIGHT.title": "Osty",
-  "OSTY-RIBWRIGHT.titleObject": "Osty",
+  "OSTY-RIBWRIGHT.title": "奥斯提",
+  "OSTY-RIBWRIGHT.titleObject": "奥斯提",
+  "OSTY-RIBWRIGHT.shortTitle": "奥斯提",
   "OSTY-RIBWRIGHT.description": "以骨节支撑身躯，借青色骨火维持活动。",
   "OSTY-RIBWRIGHT.pronounObject": "它",
   "OSTY-RIBWRIGHT.pronounSubject": "它",
   "OSTY-RIBWRIGHT.pronounPossessive": "它的",
   "OSTY-RIBWRIGHT.possessiveAdjective": "它的",
-  "OSTY-RIBWRIGHT.cardsModifierTitle": "Osty的卡牌",
-  "OSTY-RIBWRIGHT.cardsModifierDescription": "使用Osty的卡牌。",
+  "OSTY-RIBWRIGHT.cardsModifierTitle": "奥斯提的卡牌",
+  "OSTY-RIBWRIGHT.cardsModifierDescription": "使用奥斯提的卡牌。",
+  "OSTY-RIBWRIGHT.goldMonologue": "[sine]这么多金币……够换一副崭新的指骨了吧……[/sine]",
+  "OSTY-RIBWRIGHT.aromaPrinciple": "[sine][blue]咔哒……咔哒……骨火绝不能熄灭……[/blue][/sine]",
+  "OSTY-RIBWRIGHT.eventDeathPrevention": "咔哒！我还没散架呢！",
+  "OSTY-RIBWRIGHT.bestiaryQuote": "还没用骨头敲晕过这家伙。",
   "OSTY-RIBWRIGHT.banter.alive.endTurnPing": "[jitter]咔……嗒嗒嗒……[/jitter]\n[i]（焦躁地敲着指骨）[/i]",
   "OSTY-RIBWRIGHT.banter.dead.endTurnPing": "[sine]咔哒……[/sine]\n[i]（散落的指骨轻颤）[/i]"
 }

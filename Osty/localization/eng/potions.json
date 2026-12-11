@@ -1,10 +1,10 @@
 {
   "OSTY-BONE_DUST_POTION.title": "Bone Dust Potion",
-  "OSTY-BONE_DUST_POTION.description": "[gold]Grow[/gold] 9.",
+  "OSTY-BONE_DUST_POTION.description": "[gold]Grow[/gold] {Grow}.",
   "OSTY-SHATTER_ELIXIR.title": "Shatter Elixir",
-  "OSTY-SHATTER_ELIXIR.description": "[gold]Grow[/gold] 5, then spend up to 10 [gold]Bone Mass[/gold]. Deal 3 damage to ALL enemies per point spent.",
+  "OSTY-SHATTER_ELIXIR.description": "Trigger [gold]Collapse[/gold] effects {Triggers} time(s) without spending [gold]Bone Mass[/gold], and deal {Damage} damage to ALL enemies.",
   "OSTY-LIQUID_CALCIUM.title": "Liquid Calcium",
-  "OSTY-LIQUID_CALCIUM.description": "Gain 2 [gold]Calcify[/gold].",
+  "OSTY-LIQUID_CALCIUM.description": "Gain {CalcifyPower} [gold]Calcify[/gold].",
   "OSTY-BAG_OF_BONE_SHARDS.title": "Bag of Bone Shards",
-  "OSTY-BAG_OF_BONE_SHARDS.description": "Add 3 [gold]Bone Chunks+[/gold] to your hand; auto-[gold]Grip[/gold] them if slots are open."
+  "OSTY-BAG_OF_BONE_SHARDS.description": "Add {Cards} [gold]Bone Chunks+[/gold] to your hand; auto-[gold]Grip[/gold] them if slots are open."
 }

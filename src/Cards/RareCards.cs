@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using BaseLib.Utils;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -55,9 +56,11 @@ public sealed class OstyBoneStorm() : OstyCard(0, CardType.Attack, CardRarity.Ra
         int hits = ResolveEnergyXValue();
         for (int index = 0; index < hits; index++)
         {
-            if (CombatState!.HittableEnemies.Count == 0)
+            if (!Bearer.IsAlive || CombatManager.Instance.IsOverOrEnding || CombatState!.HittableEnemies.Count == 0)
                 break;
             bool stripped = await Strip(context, 3);
+            if (!Bearer.IsAlive || CombatManager.Instance.IsOverOrEnding || CombatState!.HittableEnemies.Count == 0)
+                break;
             decimal damage = DynamicVars.Damage.BaseValue + (stripped ? Number("BonusDamage") : 0);
             await HitAll(context, play, damage);
         }

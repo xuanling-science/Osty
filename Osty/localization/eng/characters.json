@@ -1,6 +1,7 @@
 {
   "OSTY-RIBWRIGHT.title": "Osty",
   "OSTY-RIBWRIGHT.titleObject": "Osty",
+  "OSTY-RIBWRIGHT.shortTitle": "Osty",
   "OSTY-RIBWRIGHT.description": "A frame held together by bone joints and kept moving by a teal flame.",
   "OSTY-RIBWRIGHT.pronounObject": "it",
   "OSTY-RIBWRIGHT.pronounSubject": "it",
@@ -8,6 +9,10 @@
   "OSTY-RIBWRIGHT.possessiveAdjective": "its",
   "OSTY-RIBWRIGHT.cardsModifierTitle": "Cards for Osty",
   "OSTY-RIBWRIGHT.cardsModifierDescription": "Use cards from the Osty card pool.",
+  "OSTY-RIBWRIGHT.goldMonologue": "[sine]All this gold... enough for a brand-new set of knuckles...[/sine]",
+  "OSTY-RIBWRIGHT.aromaPrinciple": "[sine][blue]Clack... clack... the bonefire must not go out...[/blue][/sine]",
+  "OSTY-RIBWRIGHT.eventDeathPrevention": "Clack! I'm not falling apart yet!",
+  "OSTY-RIBWRIGHT.bestiaryQuote": "Haven't knocked this one out with a bone yet.",
   "OSTY-RIBWRIGHT.banter.alive.endTurnPing": "[jitter]Clack... tap-tap-tap...[/jitter]\n[i](taps knuckles impatiently)[/i]",
   "OSTY-RIBWRIGHT.banter.dead.endTurnPing": "[sine]Clack...[/sine]\n[i](scattered knuckles twitch)[/i]"
 }

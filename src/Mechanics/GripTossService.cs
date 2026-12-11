@@ -42,6 +42,9 @@ internal static class GripTossService
     public static bool CanToss(Creature owner) =>
         owner.IsAlive && !CombatManager.Instance.IsOverOrEnding && owner.CombatState is { HittableEnemies.Count: > 0 };
 
+    public static bool IsFingerGripped(CardModel card) =>
+        card.Pile?.Type == PileType.Hand && ExistingState(card.Owner.Creature) is { } state && state.SlotOf(card) >= 0;
+
     public static bool IsGripped(CardModel card)
     {
         if (card.Pile?.Type != PileType.Hand || ExistingState(card.Owner.Creature) is not { } state)
@@ -196,7 +199,15 @@ internal static class GripTossService
 
         if (!isReTossEcho)
         {
-            kept = owner.HasPower<IronGripTurnPower>() && state.KeptByIronGripThisTurn.Add(card);
+            if (owner.GetPower<IronGripTurnPower>() is { Amount: > 0 } ironGrip)
+            {
+                int retainedCount = state.KeptByIronGripThisTurn.GetValueOrDefault(card);
+                if (retainedCount < ironGrip.Amount)
+                {
+                    state.KeptByIronGripThisTurn[card] = retainedCount + 1;
+                    kept = true;
+                }
+            }
             if (kept)
                 OstyTossVisual.Retained(owner, card);
             else if (behavior?.ExhaustOnToss == true)
@@ -246,7 +257,7 @@ internal static class GripTossService
         OstyGripTossSfx.Impact(allEnemies);
         // The attack property applies Strength, Weak and Vulnerable. Omitting cardSource bypasses Colossus Form.
         await CreatureCmd.Damage(context, targets, damage, ValueProp.Move, owner);
-        if (owner.CombatState != combat || CombatManager.Instance.IsOverOrEnding)
+        if (owner.CombatState != combat || !owner.IsAlive || CombatManager.Instance.IsOverOrEnding)
             return true;
 
         if (type == CardType.Skill)

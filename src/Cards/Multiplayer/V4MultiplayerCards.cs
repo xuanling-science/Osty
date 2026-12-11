@@ -42,8 +42,11 @@ public sealed class OstyBorrowedWallPunch() : OstyCard(1, CardType.Attack, CardR
         // Step 1: Lock both players' choices BEFORE resolving body attack.
         if (combat is not null && !CombatManager.Instance.IsOverOrEnding)
         {
+            static bool CanLendToToss(CardModel card) => card is not OstyBoneCocoon;
             var eligibleAllies = combat.Players
-                .Where(p => p != Owner && p.Creature.IsAlive && !CombatManager.Instance.IsPlayerReadyToEndTurn(p))
+                .Where(p => p != Owner && p.Creature.IsAlive &&
+                    !CombatManager.Instance.IsPlayerReadyToEndTurn(p) &&
+                    PileType.Hand.GetPile(p).Cards.Any(CanLendToToss))
                 .ToArray();
 
             if (eligibleAllies.Length == 1)
@@ -58,10 +61,10 @@ public sealed class OstyBorrowedWallPunch() : OstyCard(1, CardType.Attack, CardR
             if (chosenAlly is not null && chosenAlly.Creature.IsAlive &&
                 !CombatManager.Instance.IsPlayerReadyToEndTurn(chosenAlly) &&
                 !CombatManager.Instance.IsOverOrEnding &&
-                PileType.Hand.GetPile(chosenAlly).Cards.Count > 0)
+                PileType.Hand.GetPile(chosenAlly).Cards.Any(CanLendToToss))
             {
                 var prefs = new CardSelectorPrefs(new LocString("gameplay_ui", "OSTY-SELECT_LEND_TOSS"), 0, 1);
-                var selected = await CardSelectCmd.FromHand(context, chosenAlly, prefs, null, this);
+                var selected = await CardSelectCmd.FromHand(context, chosenAlly, prefs, CanLendToToss, this);
                 lentCard = selected.FirstOrDefault();
             }
         }
@@ -248,10 +251,22 @@ public sealed class OstySharedMarrow() : OstyCard(2, CardType.Power, CardRarity.
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        ArgumentNullException.ThrowIfNull(play.Target, "play.Target");
+        var target = play.Target;
+        if (target is null && Bearer.CombatState is { } combat)
+        {
+            var aliveAllies = combat.Players
+                .Where(p => p != Owner && p.Creature.IsAlive)
+                .Select(p => p.Creature)
+                .ToArray();
+            if (aliveAllies.Length > 0)
+                target = Owner.RunState.Rng.CombatTargets.NextItem(aliveAllies);
+        }
+        if (target is null || !target.IsAlive)
+            return;
+
         var power = Bearer.GetPower<SharedMarrowPower>()
             ?? await PowerCmd.Apply<SharedMarrowPower>(context, Bearer, 1, Bearer, this);
-        power?.BindAlly(play.Target);
+        power?.BindAlly(target);
     }
 
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);

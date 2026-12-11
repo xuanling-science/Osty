@@ -21,6 +21,7 @@ namespace Osty.Cards;
 [Pool(typeof(RibwrightCardPool))]
 public sealed class OstyHoldTight() : GripTossCard(1, CardType.Skill, CardRarity.Common, TargetType.Self, "osty_hold_tight")
 {
+    public override bool GainsBlock => true;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(5, ValueProp.Move), new DynamicVar("Grip", 1)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("GRIP")];
 
@@ -112,7 +113,7 @@ public sealed class OstySlipHand() : GripTossCard(0, CardType.Skill, CardRarity.
             tossed = random.Length > 0 && await GripTossService.TossCardAsync(context, random[0]);
         }
         var state = GripTossService.State(Bearer);
-        if (tossed && !state.SlipHandDrewThisTurn && !CombatManager.Instance.IsOverOrEnding)
+        if (tossed && !state.SlipHandDrewThisTurn && Bearer.IsAlive && !CombatManager.Instance.IsOverOrEnding)
         {
             state.SlipHandDrewThisTurn = true;
             await Draw(context, 1);

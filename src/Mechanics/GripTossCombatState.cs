@@ -26,7 +26,7 @@ internal sealed class GripTossCombatState
     public int FreeSlots => EffectiveGripCap - Count;
     public Dictionary<CardModel, int> PermanentTossBonus { get; } = new(ReferenceEqualityComparer.Instance);
     public HashSet<CardModel> BoomerangReturnedThisTurn { get; } = new(ReferenceEqualityComparer.Instance);
-    public HashSet<CardModel> KeptByIronGripThisTurn { get; } = new(ReferenceEqualityComparer.Instance);
+    public Dictionary<CardModel, int> KeptByIronGripThisTurn { get; } = new(ReferenceEqualityComparer.Instance);
     public bool SpecialCardTossDrewThisTurn { get; set; }
     public bool SlipHandDrewThisTurn { get; set; }
     public bool MoldChunkDrewThisCombat { get; set; }

@@ -11,6 +11,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
@@ -91,40 +92,53 @@ public sealed class OssifiedArmorPower() : OstyBuff("ossified_armor")
 public sealed class AbsoluteBoneGuardPower() : OstyBuff("absolute_bone_guard")
 {
     private bool _drawTriggeredThisTurn;
-    private bool _pendingDraw;
+    private int _pendingRefundNextTurn;
 
-    public override decimal ModifyHpLostBeforeOsty(Creature target, decimal amount, ValueProp props, Creature? dealer,
-        CardModel? cardSource)
-    {
-        if (target != Owner || !BoneMassService.IsEnemyAttack(target, props, dealer))
-            return amount;
-        if (!DamagePreviewPatch.IsActive && !_drawTriggeredThisTurn && amount > 0 && BoneMassService.Current(Owner) > 0)
-            _pendingDraw = true;
-        return 0m;
-    }
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Refund", 0)];
 
-    public override async Task AfterModifyingHpLostBeforeOsty()
+    internal async Task RecordAttackBoneAbsorbedAsync(int absorbed)
     {
-        if (!_pendingDraw)
+        if (absorbed <= 0 || !Owner.IsAlive || CombatManager.Instance.IsOverOrEnding)
             return;
-        _pendingDraw = false;
-        if (_drawTriggeredThisTurn || !Owner.IsAlive || CombatManager.Instance.IsOverOrEnding)
-            return;
-        _drawTriggeredThisTurn = true;
+
+        _pendingRefundNextTurn += absorbed;
+        DynamicVars["Refund"].BaseValue = _pendingRefundNextTurn;
         Flash();
-        await PowerCmd.Apply<DrawCardsNextTurnPower>(new ThrowingPlayerChoiceContext(), Owner, 1, Owner, null);
+
+        if (!_drawTriggeredThisTurn)
+        {
+            _drawTriggeredThisTurn = true;
+            await PowerCmd.Apply<DrawCardsNextTurnPower>(new ThrowingPlayerChoiceContext(), Owner, 1, Owner, null);
+        }
     }
 
-    public override Task BeforeSideTurnStart(PlayerChoiceContext context, CombatSide side,
-        IReadOnlyList<Creature> participants, ICombatState combatState) =>
-        side == Owner.Side ? PowerCmd.Remove(this) : Task.CompletedTask;
+    public override async Task BeforeSideTurnStart(PlayerChoiceContext context, CombatSide side,
+        IReadOnlyList<Creature> participants, ICombatState combatState)
+    {
+        if (side != Owner.Side || !participants.Contains(Owner))
+            return;
+
+        int refund = _pendingRefundNextTurn;
+        _pendingRefundNextTurn = 0;
+        DynamicVars["Refund"].BaseValue = 0;
+        _drawTriggeredThisTurn = false;
+
+        if (refund > 0 && Owner.IsAlive && !CombatManager.Instance.IsOverOrEnding)
+        {
+            Flash();
+            await BoneMassService.GrowAsync(context, Owner, refund, source: null);
+        }
+
+        if (Owner.IsAlive && !CombatManager.Instance.IsOverOrEnding)
+            await PowerCmd.Decrement(this);
+    }
 }
 
 public sealed class CollapseRebootPower() : OstyBuff("collapse_reboot")
 {
     public override async Task AfterPlayerTurnStartEarly(PlayerChoiceContext context, Player player)
     {
-        if (player.Creature != Owner)
+        if (player.Creature != Owner || !Owner.IsAlive)
             return;
 
         int amount = Amount;
@@ -138,7 +152,7 @@ public sealed class ColossusFormPower() : OstyBuff("colossus_form")
 {
     public override async Task AfterPlayerTurnStartEarly(PlayerChoiceContext context, Player player)
     {
-        if (player.Creature != Owner)
+        if (player.Creature != Owner || !Owner.IsAlive)
             return;
 
         Flash();

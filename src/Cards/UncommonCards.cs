@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using BaseLib.Utils;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -44,6 +45,8 @@ public sealed class OstyBoneShards() : OstyCard(1, CardType.Attack, CardRarity.U
         int spent = await StripAll(context);
         decimal damage = DynamicVars.CalculationBase.BaseValue + spent + (spent > 0 ? Number("CollapseBonus") : 0);
         await HitAll(context, play, damage);
+        if (!Bearer.IsAlive || CombatManager.Instance.IsOverOrEnding)
+            return;
         foreach (var enemy in CombatState!.HittableEnemies.ToArray())
             await PowerCmd.Apply<WeakPower>(context, enemy, Number("Weak"), Bearer, this);
     }

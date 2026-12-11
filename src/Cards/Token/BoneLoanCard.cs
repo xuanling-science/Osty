@@ -37,9 +37,10 @@ public sealed class OstyBoneLoan() : OstyCard(0, CardType.Skill, CardRarity.Toke
         OstyDebtSfx.PlayLoan();
         await Energy(1);
         await Draw(context, 1);
-        if (IsUpgraded && Owner.Character is Ribwright)
-            await Grow(context, Number("Grow"));
-        await BoneDebtService.GrantDebtToLenderAsync(context, Lender ?? Owner);
+        var lender = Lender ?? Owner;
+        if (IsUpgraded && lender.Creature.IsAlive)
+            await BoneMassService.GrowAsync(context, lender.Creature, Number("Grow"), source: this);
+        await BoneDebtService.GrantDebtToLenderAsync(context, lender);
     }
 
     internal static async Task<CardModel> ShuffleIntoDrawAsync(Player borrower, Player lender)

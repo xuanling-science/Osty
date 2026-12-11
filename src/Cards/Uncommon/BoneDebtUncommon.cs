@@ -24,7 +24,7 @@ public sealed class OstyStripToRepay() : OstyCard(0, CardType.Skill, CardRarity.
 {
     public override bool GainsBlock => true;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DynamicVar("Strip", 3), new DynamicVar("MaxDebts", 2), new BlockVar(4, ValueProp.Move)];
+        [new DynamicVar("Strip", 3), new DynamicVar("MaxDebts", 2), new BlockVar(4, ValueProp.Unpowered)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [BoneTips.For("STRIP"), HoverTipFactory.FromCard<OstyBoneDebt>()];
 
@@ -41,10 +41,10 @@ public sealed class OstyStripToRepay() : OstyCard(0, CardType.Skill, CardRarity.
             await CardCmd.Exhaust(context, debt);
             cleared++;
         }
-        if (cleared > 0 && !CombatManager.Instance.IsOverOrEnding)
+        if (cleared > 0 && Bearer.IsAlive && !CombatManager.Instance.IsOverOrEnding)
         {
             OstyDebtSfx.ClearBurst();
-            await Block(play, cleared * Number("Block"));
+            await CreatureCmd.GainBlock(Bearer, cleared * Number("Block"), ValueProp.Unpowered, null);
         }
     }
 

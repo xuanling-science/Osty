@@ -57,17 +57,15 @@ public sealed class OstyMortgageBone() : OstyCard(0, CardType.Skill, CardRarity.
     "osty_mortgage_bone", fallbackPortrait: "sever_finger")
 {
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DynamicVar("Strip", 4), new DynamicVar("Grow", 4)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Strip", 4)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [BoneTips.For("STRIP"), HoverTipFactory.FromCard<OstyBoneLoan>(), HoverTipFactory.FromCard<OstyBoneDebt>(), BoneTips.For("GROW")];
+        [BoneTips.For("STRIP"), HoverTipFactory.FromCard<OstyBoneLoan>(), HoverTipFactory.FromCard<OstyBoneDebt>()];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        if (!await Strip(context, Number("Strip")) || CombatManager.Instance.IsOverOrEnding)
+        if (!await Strip(context, Number("Strip")) || CombatManager.Instance.IsOverOrEnding || !Bearer.IsAlive)
             return;
         await OstyBoneLoan.CreateInHandAsync(Owner, 2, upgraded: IsUpgraded);
-        BoneDebtService.State(Bearer).PendingMortgageGrowCharges.Enqueue(Number("Grow"));
     }
 
     protected override void OnUpgrade() => Upgrade("Strip", -1);
@@ -77,10 +75,9 @@ public sealed class OstyMortgageBone() : OstyCard(0, CardType.Skill, CardRarity.
 public sealed class OstyBankruptcyReset() : OstyCard(1, CardType.Skill, CardRarity.Rare, TargetType.Self,
     "osty_bankruptcy_reset", fallbackPortrait: "collapse_reboot")
 {
-    public override bool GainsBlock => IsUpgraded;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [Growth("BaseGrow", 4), new DynamicVar("Grow", 4), new BlockVar(4, ValueProp.Move)];
+        [Growth("BaseGrow", 4), new DynamicVar("Grow", 4)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromCard<OstyBoneDebt>(), BoneTips.For("GROW")];
 
@@ -97,17 +94,15 @@ public sealed class OstyBankruptcyReset() : OstyCard(1, CardType.Skill, CardRari
             await CardCmd.Exhaust(context, card);
             count++;
         }
-        if (CombatManager.Instance.IsOverOrEnding)
+        if (CombatManager.Instance.IsOverOrEnding || !Bearer.IsAlive)
             return;
 
         if (count > 0)
             OstyDebtSfx.ClearBurst();
         // Single merged Grow call so Calcify / Fossil Marrow apply once.
         await Grow(context, Number("BaseGrow") + count * Number("Grow"));
-        if (!CombatManager.Instance.IsOverOrEnding)
+        if (!CombatManager.Instance.IsOverOrEnding && Bearer.IsAlive)
             await Draw(context, 1 + count);
-        if (IsUpgraded && count > 0 && !CombatManager.Instance.IsOverOrEnding)
-            await Block(play, count * Number("Block"));
     }
 
     protected override void OnUpgrade()

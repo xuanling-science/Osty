@@ -56,10 +56,10 @@ public sealed class OstyDislocateSlam() : OstyCard(1, CardType.Attack, CardRarit
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await Hit(context, play);
-        if (CombatManager.Instance.IsOverOrEnding)
+        if (!Bearer.IsAlive || CombatManager.Instance.IsOverOrEnding)
             return;
         int spent = await StripAll(context);
-        if (spent > 0 && play.Target is { IsAlive: true } && !CombatManager.Instance.IsOverOrEnding)
+        if (spent > 0 && Bearer.IsAlive && play.Target is { IsAlive: true } && !CombatManager.Instance.IsOverOrEnding)
             await Attack(play, DynamicVars["SecondDamage"].BaseValue).Targeting(play.Target).Execute(context);
     }
 

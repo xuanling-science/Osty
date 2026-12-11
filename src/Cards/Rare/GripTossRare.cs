@@ -30,7 +30,7 @@ public sealed class OstyFiveFingerBarrage() : GripTossCard(2, CardType.Attack, C
         if (!GripTossService.CanToss(Bearer))
             return;
         var projectiles = GripTossService.Hand(Owner)
-            .Where(card => card is OstyBoneChunk || GripTossService.IsGripped(card)).ToArray();
+            .Where(card => card is OstyBoneChunk || GripTossService.IsFingerGripped(card)).ToArray();
         await GripTossService.TossSequenceAsync(context, projectiles, interval: 0.12f);
     }
 

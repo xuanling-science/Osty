@@ -78,7 +78,7 @@ internal static class BoneCocoonService
             bool hasDirectDamage = card.DynamicVars.ContainsKey("Damage") ||
                 card.DynamicVars.ContainsKey("CalculationBase") ||
                 card.DynamicVars.ContainsKey("CalculatedDamage");
-            return hasDirectDamage ? CocoonIncubationCategory.DirectDamage : CocoonIncubationCategory.StorageOnly;
+            return hasDirectDamage ? CocoonIncubationCategory.DirectDamage : CocoonIncubationCategory.EnergyDiscount;
         }
 
         if (card.Type == CardType.Skill)
@@ -224,33 +224,44 @@ internal static class BoneCocoonService
             gripState.DedicatedCocoonSlot = null;
         }
 
-        if (cocoon.SealedCard is not { } sealedCard || cocoon.SealedOwner is not { } ally)
-            return;
+        var sealedCard = cocoon.SealedCard;
+        var ally = cocoon.SealedOwner;
+        cocoon.ClearSealed();
 
-        var combat = ostyCreature.CombatState ?? ally.Creature.CombatState;
-        if (combat is null)
-            return;
-
-        var cState = State(combat);
-        cState.SuspendedCards.Remove(sealedCard);
-
-        if (CombatManager.Instance.IsOverOrEnding)
-            return;
-
-        if (ally.Creature.IsAlive)
+        if (sealedCard is not null && ally is not null)
         {
-            await CardPileCmd.Add(sealedCard, PileType.Draw, CardPilePosition.Top);
-            ally.PlayerCombatState?.RecalculateCardValues();
-        }
-        else
-        {
-            if (!cState.PendingReviveReturns.TryGetValue(ally, out var list))
+            var combat = ostyCreature.CombatState ?? ally.Creature.CombatState;
+            if (combat is not null)
             {
-                list = [];
-                cState.PendingReviveReturns[ally] = list;
+                var cState = State(combat);
+                cState.SuspendedCards.Remove(sealedCard);
+
+                if (!CombatManager.Instance.IsOverOrEnding)
+                {
+                    if (ally.Creature.IsAlive)
+                    {
+                        await CardPileCmd.Add(sealedCard, PileType.Draw, CardPilePosition.Top);
+                        ally.PlayerCombatState?.RecalculateCardValues();
+                    }
+                    else
+                    {
+                        if (!cState.PendingReviveReturns.TryGetValue(ally, out var list))
+                        {
+                            list = [];
+                            cState.PendingReviveReturns[ally] = list;
+                        }
+                        if (!list.Contains(sealedCard))
+                            list.Add(sealedCard);
+                    }
+                }
             }
-            if (!list.Contains(sealedCard))
-                list.Add(sealedCard);
+        }
+
+        // Never leave a hatched empty cocoon polluting Discard/Draw piles (e.g., if discarded or overflowed).
+        if (!CombatManager.Instance.IsOverOrEnding &&
+            cocoon.Pile is { Type: PileType.Discard or PileType.Draw })
+        {
+            await CardCmd.Exhaust(context, cocoon);
         }
     }
 
@@ -266,12 +277,15 @@ internal static class BoneCocoonService
         if (holder.Player is not { } player)
             return;
         var cocoons = new List<OstyBoneCocoon>();
-        if (GripTossService.ExistingState(holder)?.DedicatedCocoonSlot is { } slotCocoon && !slotCocoon.IsHatched)
+        if (GripTossService.ExistingState(holder)?.DedicatedCocoonSlot is { } slotCocoon)
             cocoons.Add(slotCocoon);
-        foreach (var c in PileType.Hand.GetPile(player).Cards.OfType<OstyBoneCocoon>())
+        foreach (var pileType in new[] { PileType.Hand, PileType.Discard, PileType.Draw, PileType.Exhaust })
         {
-            if (!c.IsHatched && !cocoons.Contains(c))
-                cocoons.Add(c);
+            foreach (var c in pileType.GetPile(player).Cards.OfType<OstyBoneCocoon>())
+            {
+                if ((!c.IsHatched || c.HatchTask is { IsCompleted: false }) && !cocoons.Contains(c))
+                    cocoons.Add(c);
+            }
         }
         foreach (var c in cocoons)
             await HatchAsync(context, c);

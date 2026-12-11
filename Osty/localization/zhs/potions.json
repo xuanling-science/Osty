@@ -1,10 +1,10 @@
 {
   "OSTY-BONE_DUST_POTION.title": "骨粉药水",
-  "OSTY-BONE_DUST_POTION.description": "[gold]增生[/gold]9。",
+  "OSTY-BONE_DUST_POTION.description": "[gold]增生[/gold]{Grow}。",
   "OSTY-SHATTER_ELIXIR.title": "碎骨合剂",
-  "OSTY-SHATTER_ELIXIR.description": "[gold]增生[/gold]5，然后消耗至多10点[gold]骨量[/gold]。每消耗1点，对所有敌人造成3点伤害。",
+  "OSTY-SHATTER_ELIXIR.description": "不消耗[gold]骨量[/gold]，立即触发{Triggers}次[gold]散架[/gold]效果，并对所有敌人造成{Damage}点伤害。",
   "OSTY-LIQUID_CALCIUM.title": "液态钙质",
-  "OSTY-LIQUID_CALCIUM.description": "获得2层[gold]钙化[/gold]。",
+  "OSTY-LIQUID_CALCIUM.description": "获得{CalcifyPower}层[gold]钙化[/gold]。",
   "OSTY-BAG_OF_BONE_SHARDS.title": "一袋骨渣",
-  "OSTY-BAG_OF_BONE_SHARDS.description": "将3张[gold]骨块+[/gold]加入你的[gold]手牌[/gold]；若有空余指位，自动[gold]攥紧[/gold]。"
+  "OSTY-BAG_OF_BONE_SHARDS.description": "将{Cards}张[gold]骨块+[/gold]加入你的[gold]手牌[/gold]；若有空余指位，自动[gold]攥紧[/gold]。"
 }

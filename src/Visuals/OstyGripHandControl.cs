@@ -1,5 +1,6 @@
 using System.Linq;
 using Godot;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.HoverTips;
@@ -8,6 +9,8 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Nodes.Screens.Capstones;
+using MegaCrit.Sts2.Core.Nodes.Screens.Map;
+using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
 using Osty.Mechanics;
 
 namespace Osty.Visuals;
@@ -48,6 +51,7 @@ internal sealed class OstyGripHandControl
         new(OstyHandAtlas.Pinky, new(36, -17), [new(15, 30), new(12, 20), new(10, 15), new(10, 23)])
     ];
     private readonly Control _view;
+    private readonly SubViewport _viewport;
     private readonly Control _bones;
     private readonly ShaderMaterial _flame;
     private readonly CardGripOverlayHelper _overlays = new();
@@ -74,11 +78,10 @@ internal sealed class OstyGripHandControl
             MouseFilter = Control.MouseFilterEnum.Stop
         };
         var renderSize = HudSize + RenderPadding * 2;
-        var viewport = new SubViewport
+        _viewport = new SubViewport
         {
             Name = "BoneSilhouette",
             Size = (Vector2I)(renderSize * RenderScale),
-            CanvasTransform = Transform2D.Identity.Scaled(Vector2.One * RenderScale),
             Disable3D = true,
             TransparentBg = true,
             GuiDisableInput = true,
@@ -90,15 +93,15 @@ internal sealed class OstyGripHandControl
             TextureFilter = CanvasItem.TextureFilterEnum.Linear
         };
         _bones.Draw += Draw;
-        viewport.AddChild(_bones);
-        _view.AddChild(viewport);
+        _viewport.AddChild(_bones);
+        _view.AddChild(_viewport);
 
         _flame = new ShaderMaterial { Shader = GD.Load<Shader>(FlameShaderPath) };
         _flame.SetShaderParameter("render_scale", (float)RenderScale);
         _view.AddChild(new TextureRect
         {
             Name = "BlueGhostflame", Position = -RenderPadding, Size = renderSize,
-            Texture = viewport.GetTexture(), Material = _flame, MouseFilter = Control.MouseFilterEnum.Ignore,
+            Texture = _viewport.GetTexture(), Material = _flame, MouseFilter = Control.MouseFilterEnum.Ignore,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, TextureFilter = CanvasItem.TextureFilterEnum.Linear
         });
 
@@ -112,6 +115,7 @@ internal sealed class OstyGripHandControl
 
     private void Ready()
     {
+        _viewport.CanvasTransform = Transform2D.Identity.Scaled(Vector2.One * RenderScale);
         for (int slot = 0; slot < _cap; slot++)
         {
             var finger = FingerAt(slot, _cap);
@@ -127,6 +131,7 @@ internal sealed class OstyGripHandControl
         if (_tree is not null)
             _tree.ProcessFrame -= Refresh;
         _tree = null;
+        _overlays.Clear();
         _debtVisuals.Detach();
         HideTooltip();
     }
@@ -135,10 +140,15 @@ internal sealed class OstyGripHandControl
     {
         float delta = (float)_view.GetProcessDeltaTime();
         var state = GripTossService.ExistingState(Player.Creature);
-        bool viewingPile = NCapstoneContainer.Instance?.CurrentCapstoneScreen is NCardPileScreen;
-        _view.Visible = !viewingPile;
-        _overlays.Refresh(viewingPile ? null : state);
-        _debtVisuals.Refresh(Player, _time);
+        bool combatEnded = !CombatManager.Instance.IsInProgress || CombatManager.Instance.IsOverOrEnding;
+        bool capstoneOpen = NCapstoneContainer.Instance?.InUse == true;
+        bool overlayOpen = NOverlayStack.Instance is { ScreenCount: > 0 } overlays &&
+            overlays.Peek() is CanvasItem { Visible: true };
+        bool mapOpen = NMapScreen.Instance?.IsOpen == true;
+        bool hideCombatOverlay = combatEnded || capstoneOpen || overlayOpen || mapOpen;
+        _view.Visible = !hideCombatOverlay;
+        _overlays.Refresh(hideCombatOverlay ? null : state);
+        _debtVisuals.Refresh(combatEnded ? null : Player, _time, hideTemporarily: !combatEnded && hideCombatOverlay);
         int cap = state?.EffectiveGripCap ?? 3;
         if (cap != _cap)
             UpdateFingerLayout(cap);
@@ -343,16 +353,19 @@ internal sealed class OstyGripHandControl
     {
         _tooltipRefresh = 0.15f;
         var state = GripTossService.ExistingState(Player.Creature);
+        int growCount = state?.TurnEndGrippedCount ?? _count;
         var title = Format("GRIP_HUD_TITLE", ("Count", _count), ("Cap", _cap));
-        var growth = Format("GRIP_HUD_GROW", ("Count", _count)).GetFormattedText();
+        var growth = Format("GRIP_HUD_GROW", ("Count", growCount)).GetFormattedText();
         int extraBonus = state?.ExtraGripCapTossDamageBonus ?? 0;
         var extraLine = extraBonus > 0
             ? Format("GRIP_HUD_EXTRA_DAMAGE", ("Bonus", extraBonus)).GetFormattedText()
             : Format("GRIP_HUD_EXTRA_HINT").GetFormattedText();
-        var cardLines = (state?.GrippedCards() ?? []).Select(card =>
-            Format("GRIP_HUD_CARD", ("Card", card.Title), ("Damage", GripTossService.PreviewTossDamage(card))).GetFormattedText());
         var use = Format(state?.SpecialCardTossDrewThisTurn == true ? "GRIP_HUD_USED" : "GRIP_HUD_READY").GetFormattedText();
-        string body = string.Join("\n", new[] { growth, extraLine }.Concat(cardLines).Append(use));
+        var lines = new System.Collections.Generic.List<string> { growth, extraLine };
+        if (state?.HasCocoonInHand == true)
+            lines.Add(Format("GRIP_HUD_COCOON").GetFormattedText());
+        lines.Add(use);
+        string body = string.Join("\n", lines);
         string signature = title.GetFormattedText() + body;
         if (signature == _shownTip)
             return;

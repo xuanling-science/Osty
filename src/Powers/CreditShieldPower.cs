@@ -15,6 +15,6 @@ public sealed class CreditShieldPower() : BoneDebtPower("credit_shield")
             return;
 
         ShowTrigger();
-        await CreatureCmd.GainBlock(Owner, Amount, ValueProp.Move, cardPlay);
+        await CreatureCmd.GainBlock(Owner, Amount, ValueProp.Unpowered, null);
     }
 }

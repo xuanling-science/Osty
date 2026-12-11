@@ -14,8 +14,8 @@ if (!$OutputDir) { $OutputDir = Join-Path $project "dist\$modId" }
 $OutputDir = [IO.Path]::GetFullPath($OutputDir)
 
 $release = Get-Content -Raw -LiteralPath (Join-Path $GameDir 'release_info.json') | ConvertFrom-Json
-if ($release.version -ne 'v0.114.0') {
-    throw "This build targets STS2 v0.114.0. Found $($release.version)."
+if ($release.version -ne 'v0.115.0') {
+    throw "This build targets STS2 v0.115.0. Found $($release.version)."
 }
 
 $referencePaths = @('sts2.dll', 'GodotSharp.dll', '0Harmony.dll') |

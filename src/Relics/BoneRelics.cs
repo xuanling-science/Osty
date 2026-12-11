@@ -123,7 +123,7 @@ public sealed class OverclockedBoneCore() : OstyRelic("overclocked_bone_core", s
 
     public override async Task AfterPlayerTurnStartEarly(PlayerChoiceContext context, Player player)
     {
-        if (player != Owner)
+        if (player != Owner || !player.Creature.IsAlive)
             return;
         var state = BoneMassService.State(player.Creature);
         if (state.PendingOverclockedEnergy)

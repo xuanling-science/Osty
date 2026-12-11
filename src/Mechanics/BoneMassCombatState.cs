@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
 namespace Osty.Mechanics;
 
 internal sealed class BoneMassCombatState
@@ -16,6 +20,9 @@ internal sealed class BoneMassCombatState
     public bool BoneRubbingUsedThisTurn { get; set; }
     public bool OverclockedEnergyUsedThisRound { get; set; }
     public bool PendingOverclockedEnergy { get; set; }
+    public int PendingNextTurnEnergy { get; set; }
+    public int PendingIncomingHpLoss { get; set; }
+    public List<Func<Task>> PendingLethalPostLossCallbacks { get; } = [];
     public int SwornMasterPlaysUsedThisTurn { get; set; }
 
     internal void BeginTurn()
@@ -57,5 +64,12 @@ internal sealed class BoneMassCombatState
             CollapsesThisCombat++;
             HasCollapsedThisCombat = true;
         }
+    }
+
+    internal void RecordSimulatedCollapse()
+    {
+        CollapsesThisTurn++;
+        CollapsesThisCombat++;
+        HasCollapsedThisCombat = true;
     }
 }

@@ -1,11 +1,6 @@
 using System;
-using Godot;
 using MegaCrit.Sts2.Core.Commands;
-using MegaCrit.Sts2.Core.Helpers;
-using MegaCrit.Sts2.Core.Logging;
 using VanillaOsty = MegaCrit.Sts2.Core.Models.Monsters.Osty;
-using MegaCrit.Sts2.Core.Nodes.Rooms;
-using MegaCrit.Sts2.Core.Saves;
 
 namespace Osty.Visuals;
 
@@ -33,20 +28,14 @@ internal static class OstyDebtSfx
 
     public static void DebtCollect(int index)
     {
-        if (!TryPlayCustom("sfx_bone_debt_collect", 1f + 0.05f * Math.Min(index, 4)))
-        {
-            SfxCmd.Play(OstyDie, 0.65f);
-            SfxCmd.Play(Debuff, 0.55f);
-        }
+        SfxCmd.Play(OstyDie, 0.65f);
+        SfxCmd.Play(Debuff, 0.55f);
     }
 
     public static void ClearBurst()
     {
-        if (!TryPlayCustom("sfx_debt_clear_burst", 1f))
-        {
-            SfxCmd.Play(BlockGain, 0.72f);
-            SfxCmd.Play(Summon, 0.55f);
-        }
+        SfxCmd.Play(BlockGain, 0.72f);
+        SfxCmd.Play(Summon, 0.55f);
     }
 
     public static void UsuryProc(int index) =>
@@ -54,36 +43,4 @@ internal static class OstyDebtSfx
 
     public static void ExecutionBurst(int count) =>
         SfxCmd.Play(VanillaOsty.ostyAttackSfx, Math.Min(1.0f, 0.78f + 0.05f * count));
-
-    private static bool TryPlayCustom(string name, float pitch)
-    {
-        if (NonInteractiveMode.IsActive || NCombatRoom.Instance is not { } room)
-            return false;
-        try
-        {
-            var settings = SaveManager.Instance.SettingsSave;
-            float volume = OstyGripTossSfx.PlaybackVolume(settings.VolumeMaster, settings.VolumeSfx);
-            if (volume == 0)
-                return true;
-            var path = $"res://Osty/audio/{name}.res";
-            if (ResourceLoader.Exists(path) && ResourceLoader.Load<AudioStreamOggVorbis>(path) is { } stream)
-            {
-                var player = new AudioStreamPlayer
-                {
-                    Stream = stream,
-                    PitchScale = pitch,
-                    VolumeDb = Mathf.LinearToDb(volume * volume * 0.62f)
-                };
-                player.Finished += player.QueueFree;
-                room.AddChild(player);
-                player.Play();
-                return true;
-            }
-        }
-        catch (Exception ex)
-        {
-            Log.Warn($"[Osty] Debt audio {name} fell back to FMOD: {ex.Message}");
-        }
-        return false;
-    }
 }

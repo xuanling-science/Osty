@@ -1,6 +1,7 @@
 using System;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using Osty.Character;
@@ -17,7 +18,7 @@ internal static class OstyEnergyCounterControl
 
     private static void Postfix(Player player, NEnergyCounter? __result)
     {
-        if (__result is null || player.Character is not Ribwright)
+        if (__result is null || player.Character is not Ribwright || !LocalContext.IsMe(player))
             return;
         __result.GetNode<Control>("Layers/RotationLayers").Modulate = new Color("D7BDFF");
         _activeHand = new(new OstyGripHandControl(__result, player));

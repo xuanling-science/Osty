@@ -88,6 +88,7 @@ internal static class BoneCocoonAfterDeathPatch
     private static async Task HandleDeath(Task original, Creature creature)
     {
         await original;
+        BoneMassService.DiscardPendingLethalPostLoss(creature);
         await BoneCocoonService.HatchAllForHolderAsync(new ThrowingPlayerChoiceContext(), creature);
     }
 }

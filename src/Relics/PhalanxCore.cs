@@ -23,7 +23,7 @@ public sealed class PhalanxCore() : OstyRelic("phalanx_core", separateLargeIcon:
 
     public override async Task AfterPlayerTurnStartEarly(PlayerChoiceContext context, Player player)
     {
-        if (player != Owner)
+        if (player != Owner || !player.Creature.IsAlive)
             return;
 
         Flash();

@@ -31,6 +31,7 @@ public sealed class OstyBoneCocoon() : OstyCard(1, CardType.Skill, CardRarity.To
     protected override IEnumerable<DynamicVar> CanonicalVars => [new StringVar("Summary", "")];
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [BoneTips.For("INCUBATE"), BoneTips.For("GRIP")];
+    bool ITossBehaviorCard.ExhaustOnToss => true;
 
     internal void BindSealed(CardModel sealedCard, Player sealedOwner, int stepBonus)
     {
@@ -39,6 +40,13 @@ public sealed class OstyBoneCocoon() : OstyCard(1, CardType.Skill, CardRarity.To
         IncubationStepBonus = stepBonus;
         IsHatched = false;
         HatchTask = null;
+        RefreshSummary();
+    }
+
+    internal void ClearSealed()
+    {
+        SealedCard = null;
+        SealedOwner = null;
         RefreshSummary();
     }
 
@@ -75,6 +83,7 @@ public sealed class OstyBoneCocoon() : OstyCard(1, CardType.Skill, CardRarity.To
         SealedOwner = null;
         IsHatched = true;
         HatchTask = null;
+        RefreshSummary();
     }
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)

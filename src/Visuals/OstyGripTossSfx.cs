@@ -38,7 +38,8 @@ internal static class OstyGripTossSfx
 
     private static void PlayCustom(string name, float pitch, string fallback)
     {
-        if (NonInteractiveMode.IsActive || NCombatRoom.Instance is not { } room)
+        if (NonInteractiveMode.IsActive || NCombatRoom.Instance is not { } room ||
+            !GodotObject.IsInstanceValid(room) || !room.IsInsideTree())
             return;
         try
         {
@@ -56,9 +57,15 @@ internal static class OstyGripTossSfx
                     // FMOD squares each settings slider; match its curve and leave room for impacts.
                     VolumeDb = Mathf.LinearToDb(volume * volume * 0.62f)
                 };
-                var tree = room.GetTree();
+                SceneTree? tree = null;
                 void ApplySettings()
                 {
+                    if (!GodotObject.IsInstanceValid(player) || !player.IsInsideTree())
+                    {
+                        if (tree is not null)
+                            tree.ProcessFrame -= ApplySettings;
+                        return;
+                    }
                     var current = SaveManager.Instance.SettingsSave;
                     float gain = PlaybackVolume(current.VolumeMaster, current.VolumeSfx);
                     if (gain == 0)
@@ -69,10 +76,21 @@ internal static class OstyGripTossSfx
                     }
                     player.VolumeDb = Mathf.LinearToDb(gain * gain * 0.62f);
                 }
-                tree.ProcessFrame += ApplySettings;
-                player.TreeExiting += () => tree.ProcessFrame -= ApplySettings;
+                player.TreeExiting += () =>
+                {
+                    if (tree is not null)
+                    {
+                        tree.ProcessFrame -= ApplySettings;
+                        tree = null;
+                    }
+                };
                 player.Finished += player.QueueFree;
                 room.AddChild(player);
+                if (player.IsInsideTree() && player.GetTree() is { } activeTree)
+                {
+                    tree = activeTree;
+                    tree.ProcessFrame += ApplySettings;
+                }
                 player.Play();
                 return;
             }

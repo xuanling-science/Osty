@@ -76,9 +76,14 @@ public sealed class ReturningKnuckle() : OstyRelic("returning_knuckle", separate
 
     internal Task RecoverEnergyAsync()
     {
+        if (!Owner.Creature.IsAlive || CombatManager.Instance.IsOverOrEnding)
+            return Task.CompletedTask;
         Status = RelicStatus.Normal;
         Flash();
-        return PlayerCmd.GainEnergy(1, Owner);
+        if (Owner.Creature.CombatState?.CurrentSide == Owner.Creature.Side)
+            return PlayerCmd.GainEnergy(1, Owner);
+        BoneMassService.State(Owner.Creature).PendingNextTurnEnergy++;
+        return Task.CompletedTask;
     }
 
     public override Task AfterCombatEnd(CombatRoom room)

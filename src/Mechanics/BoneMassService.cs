@@ -84,6 +84,7 @@ internal static class BoneMassService
                     break;
                 await CardPileCmd.Add(card, PileType.Hand);
                 card.OnReturnedFromDiscardByGrowth();
+                player.PlayerCombatState?.RecalculateCardValues();
             }
         }
     }
@@ -149,6 +150,49 @@ internal static class BoneMassService
     public static Task LoseToAttackAsync(BoneMassPower power, int absorbed) =>
         LoseAsync(new ThrowingPlayerChoiceContext(), power, absorbed, isStrip: false);
 
+    public static async Task TriggerSimulatedCollapseAsync(PlayerChoiceContext context, Creature owner)
+    {
+        if (!owner.IsAlive || owner.CombatState is not { } combat || CombatManager.Instance.IsOverOrEnding)
+            return;
+
+        var state = State(owner);
+        bool firstCollapse = !state.HasCollapsedThisCombat;
+        state.RecordSimulatedCollapse();
+        if (owner.Player?.Character is Ribwright)
+            SfxCmd.Play(ModelDb.Monster<VanillaOsty>().DeathSfx);
+        owner.Player?.PlayerCombatState?.RecalculateCardValues();
+        await TriggerCollapseEffectsAsync(context, owner, combat, state, firstCollapse);
+    }
+
+    public static async Task FlushPendingLethalPostLossAsync(Creature owner)
+    {
+        if (ExistingState(owner) is not { PendingLethalPostLossCallbacks.Count: > 0 } state)
+            return;
+        var callbacks = state.PendingLethalPostLossCallbacks.ToArray();
+        state.PendingLethalPostLossCallbacks.Clear();
+        if (!owner.IsAlive || CombatManager.Instance.IsOverOrEnding)
+            return;
+        foreach (var callback in callbacks)
+        {
+            if (!owner.IsAlive || CombatManager.Instance.IsOverOrEnding)
+                break;
+            await callback();
+        }
+    }
+
+    public static void DiscardPendingLethalPostLoss(Creature owner)
+    {
+        if (ExistingState(owner) is { } state)
+        {
+            state.PendingIncomingHpLoss = 0;
+            state.PendingLethalPostLossCallbacks.Clear();
+        }
+    }
+
+    public static BoneMassCombatState? ExistingState(Creature? owner) =>
+        owner?.CombatState is { } combat && States.TryGetValue(combat, out var players) &&
+        players.TryGetValue(owner, out var state) ? state : null;
+
     private static async Task LoseAsync(PlayerChoiceContext context, BoneMassPower power, int amount, bool isStrip,
         Func<int, Task>? beforeLossEffects = null)
     {
@@ -166,11 +210,14 @@ internal static class BoneMassService
         var state = State(owner);
         int actualLost = previous - current;
         bool firstCollapse = !state.HasCollapsedThisCombat;
+        bool lethalPending = !isStrip && beforeLossEffects is null &&
+            state.PendingIncomingHpLoss > 0 && state.PendingIncomingHpLoss >= owner.CurrentHp;
+
         power.SetAmount(current);
         state.RecordLoss(previous, current, isStrip);
         if (current == 0)
         {
-            if (owner.Player?.Character is Ribwright)
+            if (!lethalPending && owner.IsAlive && owner.Player?.Character is Ribwright)
                 SfxCmd.Play(ModelDb.Monster<VanillaOsty>().DeathSfx);
             await PowerCmd.Remove(power);
         }
@@ -178,15 +225,32 @@ internal static class BoneMassService
 
         if (beforeLossEffects is not null)
             await beforeLossEffects(actualLost);
-        if (owner.CombatState != combat || CombatManager.Instance.IsOverOrEnding)
+
+        if (lethalPending)
+        {
+            state.PendingLethalPostLossCallbacks.Add(() =>
+                RunPostLossEffectsAsync(context, owner, combat, state, actualLost, isStrip, current == 0, firstCollapse, playDeathSfxOnCollapse: true));
             return;
+        }
+
+        await RunPostLossEffectsAsync(context, owner, combat, state, actualLost, isStrip, current == 0, firstCollapse, playDeathSfxOnCollapse: false);
+    }
+
+    private static async Task RunPostLossEffectsAsync(PlayerChoiceContext context, Creature owner, ICombatState? combat,
+        BoneMassCombatState state, int actualLost, bool isStrip, bool collapsed, bool firstCollapse, bool playDeathSfxOnCollapse)
+    {
+        if (combat is null || owner.CombatState != combat || !owner.IsAlive || CombatManager.Instance.IsOverOrEnding)
+            return;
+
+        if (collapsed && playDeathSfxOnCollapse && owner.Player?.Character is Ribwright)
+            SfxCmd.Play(ModelDb.Monster<VanillaOsty>().DeathSfx);
 
         if (owner.GetPower<NecroMasteryOstyPower>() is { } mastery)
         {
             mastery.ShowTrigger();
             await HitRandomEnemyAsync(context, owner, actualLost * mastery.Amount);
         }
-        if (owner.Player is not { } player)
+        if (owner.Player is not { } player || owner.CombatState != combat || !owner.IsAlive || CombatManager.Instance.IsOverOrEnding)
             return;
 
         if (isStrip && player.Relics.OfType<SharpenedPhalanx>().FirstOrDefault() is { } sharpened)
@@ -194,26 +258,34 @@ internal static class BoneMassService
             sharpened.Flash();
             await HitRandomEnemyAsync(context, owner, 4);
         }
-        if (isStrip && owner.CombatState == combat && !CombatManager.Instance.IsOverOrEnding &&
+        if (isStrip && owner.CombatState == combat && owner.IsAlive && !CombatManager.Instance.IsOverOrEnding &&
             owner.GetPower<OssuaryDecreePower>() is { } decree && state.OssuaryDrawsThisTurn < 3)
         {
             state.OssuaryDrawsThisTurn++;
             decree.ShowTrigger();
             await CardPileCmd.Draw(context, decree.Amount, player);
         }
-        if (actualLost > 0 && owner.CombatState == combat && !CombatManager.Instance.IsOverOrEnding)
+        if (actualLost > 0 && owner.CombatState == combat && owner.IsAlive && !CombatManager.Instance.IsOverOrEnding)
             await TriggerStripToAmmoAsync(context, owner, actualLost);
-        if (current != 0)
+        if (!collapsed)
             return;
 
-        if (owner.CombatState == combat && !CombatManager.Instance.IsOverOrEnding &&
-            owner.GetPower<ShatterSplashPower>() is { } splash &&
-            combat?.HittableEnemies is { Count: > 0 } splashTargets)
+        await TriggerCollapseEffectsAsync(context, owner, combat, state, firstCollapse);
+    }
+
+    private static async Task TriggerCollapseEffectsAsync(PlayerChoiceContext context, Creature owner, ICombatState combat,
+        BoneMassCombatState state, bool firstCollapse)
+    {
+        if (owner.Player is not { } player || owner.CombatState != combat || !owner.IsAlive || CombatManager.Instance.IsOverOrEnding)
+            return;
+
+        if (owner.GetPower<ShatterSplashPower>() is { } splash &&
+            combat.HittableEnemies is { Count: > 0 } splashTargets)
         {
             splash.ShowTrigger();
             await CreatureCmd.Damage(context, splashTargets.ToArray(), splash.Amount, ValueProp.Unpowered, owner);
         }
-        if (owner.CombatState != combat || CombatManager.Instance.IsOverOrEnding)
+        if (owner.CombatState != combat || !owner.IsAlive || CombatManager.Instance.IsOverOrEnding)
             return;
 
         if (firstCollapse && player.Relics.OfType<SpareKnuckle>().FirstOrDefault() is { } spare)
@@ -222,12 +294,15 @@ internal static class BoneMassService
             spare.Flash();
             await GrowAsync(context, owner, 7);
         }
+        if (owner.CombatState != combat || !owner.IsAlive || CombatManager.Instance.IsOverOrEnding)
+            return;
+
         if (!state.OverclockedEnergyUsedThisRound &&
             player.Relics.OfType<OverclockedBoneCore>().FirstOrDefault() is { } core)
         {
             state.OverclockedEnergyUsedThisRound = true;
             core.Flash();
-            if (combat?.CurrentSide == owner.Side)
+            if (combat.CurrentSide == owner.Side)
             {
                 core.MarkUsedThisRound();
                 await PlayerCmd.GainEnergy(1, player);
@@ -238,14 +313,27 @@ internal static class BoneMassService
                 core.MarkPendingEnergy();
             }
         }
+        if (owner.CombatState != combat || !owner.IsAlive || CombatManager.Instance.IsOverOrEnding)
+            return;
+
         if (owner.GetPower<UnbrokenFramePower>() is { } frame && state.UnbrokenTriggersThisTurn < frame.Amount)
         {
             state.UnbrokenTriggersThisTurn++;
             frame.ShowTrigger();
             await CardPileCmd.Draw(context, 2, player);
-            await PlayerCmd.GainEnergy(1, player);
-            await GrowAsync(context, owner, 5);
+            if (owner.CombatState == combat && owner.IsAlive && !CombatManager.Instance.IsOverOrEnding)
+            {
+                if (combat.CurrentSide == owner.Side)
+                    await PlayerCmd.GainEnergy(1, player);
+                else
+                    state.PendingNextTurnEnergy++;
+            }
+            if (owner.CombatState == combat && owner.IsAlive && !CombatManager.Instance.IsOverOrEnding)
+                await GrowAsync(context, owner, 5);
         }
+        if (owner.CombatState != combat || !owner.IsAlive || CombatManager.Instance.IsOverOrEnding)
+            return;
+
         if (owner.GetPower<ReleaseVolleyPower>() is { } volley)
             await volley.OnCollapseAsync(context);
     }

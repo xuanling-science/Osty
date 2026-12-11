@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -32,7 +33,6 @@ internal static class GripLeaveHandPatch
             BoneDebtService.UnchainOnLeaveHand(card);
             if (card is Cards.OstyBoneCocoon cocoon)
                 BoneCocoonService.OnCocoonLeftHand(cocoon);
-            BoneDebtService.ScheduleFlushOverflowDebts(card.Owner);
         }
     }
 }
@@ -96,9 +96,25 @@ internal static class BoneDebtAfterExhaustPatch
 [HarmonyPatch(typeof(Hook), nameof(Hook.AfterCardChangedPiles))]
 internal static class BoneDebtChainOnEnterHandPatch
 {
-    private static void Postfix(CardModel card)
+    private static void Postfix(CardModel card, ref Task __result)
     {
         if (card is Cards.OstyBoneDebt && card.Pile?.Type == PileType.Hand)
             BoneDebtService.OnDebtEnteredHand(card);
+        if (card is Cards.OstyBoneCocoon cocoon && card.Pile?.Type is PileType.Discard or PileType.Draw)
+            __result = ExhaustStrayCocoonAsync(__result, cocoon);
+    }
+
+    private static async Task ExhaustStrayCocoonAsync(Task original, Cards.OstyBoneCocoon cocoon)
+    {
+        await original;
+        if (CombatManager.Instance.IsOverOrEnding)
+            return;
+        var ctx = new ThrowingPlayerChoiceContext();
+        await BoneCocoonService.HatchAsync(ctx, cocoon);
+        if (!CombatManager.Instance.IsOverOrEnding &&
+            cocoon.Pile?.Type is PileType.Discard or PileType.Draw)
+        {
+            await CardCmd.Exhaust(ctx, cocoon);
+        }
     }
 }

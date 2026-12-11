@@ -21,17 +21,20 @@ public sealed class OstyAllyChoiceProxyCard() : OstyCard(0, CardType.Skill, Card
     "osty_bone_chunk", showInCardLibrary: false)
 {
     internal Player? RepresentedPlayer { get; private set; }
+    private string? _allyTitle;
 
     public override CardPoolModel Pool => ModelDb.CardPool<TokenCardPool>();
     public override CardPoolModel VisualCardPool => ModelDb.CardPool<ColorlessCardPool>();
     public override int MaxUpgradeLevel => 0;
+    public override string Title => string.IsNullOrEmpty(_allyTitle) ? base.Title : _allyTitle;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new StringVar("AllyName", "")];
 
     internal void BindAlly(Player ally)
     {
         RepresentedPlayer = ally;
+        _allyTitle = ally.Character.Title.GetFormattedText();
         if (DynamicVars["AllyName"] is StringVar nameVar)
-            nameVar.StringValue = ally.Character.Title.GetFormattedText();
+            nameVar.StringValue = _allyTitle;
     }
 
     protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) => Task.CompletedTask;
