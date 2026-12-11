@@ -26,6 +26,7 @@ public sealed class OstyBoneCocoon() : OstyCard(1, CardType.Skill, CardRarity.To
 
     public override CardPoolModel Pool => ModelDb.CardPool<TokenCardPool>();
     public override CardPoolModel VisualCardPool => ModelDb.CardPool<ColorlessCardPool>();
+    public override CardMultiplayerConstraint MultiplayerConstraint => CardMultiplayerConstraint.MultiplayerOnly;
     public override int MaxUpgradeLevel => 0;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new StringVar("Summary", "")];

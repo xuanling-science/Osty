@@ -30,12 +30,13 @@ internal static class BoneMassService
         dealer is not null && dealer.Side != target.Side &&
         (props & (ValueProp.Move | ValueProp.Unpowered | ValueProp.Unblockable)) == ValueProp.Move;
 
-    public static bool IsBlockableStatusOrCurseDamage(ValueProp props, CardModel? cardSource) =>
-        !props.HasFlag(ValueProp.Unblockable) &&
-        cardSource is { Type: CardType.Status or CardType.Curse };
-
+    /// <summary>
+    /// Any blockable damage (enemy attacks, Thorns, Disintegration, Constrict, Burn, Decay, Wither, etc.)
+    /// is absorbed by Bone Mass before HP. Only direct HP loss (ValueProp.Unblockable: Poison, Strangle,
+    /// Beckon, Regret, Bloodletting, Bone Debt overflow, etc.) bypasses Bone Mass straight to HP.
+    /// </summary>
     public static bool CanAbsorbDamage(Creature target, ValueProp props, Creature? dealer, CardModel? cardSource) =>
-        IsEnemyAttack(target, props, dealer) || IsBlockableStatusOrCurseDamage(props, cardSource);
+        !props.HasFlag(ValueProp.Unblockable);
 
     public static BoneMassCombatState State(Creature owner)
     {

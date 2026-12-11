@@ -32,8 +32,7 @@ public sealed class Ribwright : PlaceholderCharacterModel
     public override string CustomArmPointingTexturePath => "res://Osty/icons/osty_point.ctex";
     public override string CustomArmPaperTexturePath => "res://Osty/icons/osty_paper.ctex";
     public override string CustomArmRockTexturePath => "res://Osty/icons/osty_rock.ctex";
-    // Use the pointing gesture for the third result when players contest a relic.
-    public override string CustomArmScissorsTexturePath => CustomArmPointingTexturePath;
+    public override string CustomArmScissorsTexturePath => "res://Osty/icons/osty_scissors.ctex";
     public override string CustomCharacterSelectIconPath => "res://Osty/icons/osty_roster.ctex";
     public override string CustomCharacterSelectLockedIconPath => CustomCharacterSelectIconPath;
     public override string CustomMapMarkerPath => CustomIconTexturePath;
@@ -44,6 +43,8 @@ public sealed class Ribwright : PlaceholderCharacterModel
     public override string CustomDeathSfx => ModelDb.Monster<VanillaOsty>().DeathSfx;
     public override float AttackAnimDelay => VanillaOsty.attackerAnimDelay;
     public override Color NameColor => new("3CD6B8");
+    public override Color MapDrawingColor => new("6F2DA8");
+    public override Color RemoteTargetingLineColor => new("B47CFF");
     public override CharacterGender Gender => CharacterGender.Neutral;
     public override int StartingHp => 75;
     public override int StartingGold => 99;

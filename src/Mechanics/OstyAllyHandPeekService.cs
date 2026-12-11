@@ -17,7 +17,9 @@ using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Multiplayer.Serialization;
 using MegaCrit.Sts2.Core.Multiplayer.Transport;
+using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
+using MegaCrit.Sts2.Core.Nodes.Multiplayer;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
 using MegaCrit.Sts2.Core.Runs;
@@ -129,6 +131,14 @@ internal static class OstyAllyHandPeekService
 
     private static readonly Dictionary<PeekSessionKey, OstyAllyHandPeekScreen> ActiveVictimScreens = new();
     private static readonly Dictionary<PeekSessionKey, HoverSnapshot> PendingHoverSnapshots = new();
+    private static int? _savedRemoteCursorZIndex;
+    private static bool? _savedRemoteCursorZAsRelative;
+
+    /// <summary>
+    /// While Osty is peeking a chosen ally's hand, holds the ally's NetId so their live remote mouse cursor
+    /// is kept visible and layered above our modal (allowing the ally to point at cards they want tossed).
+    /// </summary>
+    internal static ulong? ActivePeekCursorPartnerNetId { get; private set; }
 
     public static async Task<CardModel?> SelectAllyCardToTossAsync(
         PlayerChoiceContext context,
@@ -192,7 +202,9 @@ internal static class OstyAllyHandPeekService
         else
         {
             var screen = new OstyAllyHandPeekScreen(choiceId, osty, ally, filter, isChooser: true);
+            BeginRemoteCursorOverlay(ally.NetId);
             overlays.Push(screen);
+            RefreshRemoteCursorVisibility();
             try
             {
                 chosen = await screen.WaitForSelectionAsync();
@@ -201,6 +213,7 @@ internal static class OstyAllyHandPeekService
             {
                 SendHoverUpdate(choiceId, osty.NetId, ally.NetId, hasHover: false, hoveredCombatCardIndex: 0u);
                 CloseOverlaySafely(screen);
+                EndRemoteCursorOverlay();
             }
         }
 
@@ -331,6 +344,73 @@ internal static class OstyAllyHandPeekService
     {
         ActiveVictimScreens.Clear();
         PendingHoverSnapshots.Clear();
+        EndRemoteCursorOverlay();
+    }
+
+    private static void BeginRemoteCursorOverlay(ulong partnerNetId)
+    {
+        ActivePeekCursorPartnerNetId = partnerNetId;
+        try
+        {
+            var container = NGame.Instance?.RemoteCursorContainer;
+            if (container is not null && GodotObject.IsInstanceValid(container))
+            {
+                _savedRemoteCursorZIndex ??= container.ZIndex;
+                _savedRemoteCursorZAsRelative ??= container.ZAsRelative;
+                container.ZAsRelative = false;
+                container.ZIndex = 100;
+            }
+        }
+        catch
+        {
+            // Ignore in headless or non-UI contexts.
+        }
+    }
+
+    private static void EndRemoteCursorOverlay()
+    {
+        ActivePeekCursorPartnerNetId = null;
+        try
+        {
+            var container = NGame.Instance?.RemoteCursorContainer;
+            if (container is not null && GodotObject.IsInstanceValid(container))
+            {
+                if (_savedRemoteCursorZIndex.HasValue)
+                {
+                    container.ZIndex = _savedRemoteCursorZIndex.Value;
+                    _savedRemoteCursorZIndex = null;
+                }
+                if (_savedRemoteCursorZAsRelative.HasValue)
+                {
+                    container.ZAsRelative = _savedRemoteCursorZAsRelative.Value;
+                    _savedRemoteCursorZAsRelative = null;
+                }
+                RefreshRemoteCursorVisibility();
+            }
+            else
+            {
+                _savedRemoteCursorZIndex = null;
+                _savedRemoteCursorZAsRelative = null;
+            }
+        }
+        catch
+        {
+            _savedRemoteCursorZIndex = null;
+        }
+    }
+
+    private static void RefreshRemoteCursorVisibility()
+    {
+        try
+        {
+            var container = NGame.Instance?.RemoteCursorContainer;
+            if (container is not null && GodotObject.IsInstanceValid(container))
+                container.ForceUpdateAllCursors();
+        }
+        catch
+        {
+            // Ignore in headless contexts.
+        }
     }
 
     private static bool IsStillValidTarget(CardModel? card, Player ally, Func<CardModel, bool> filter) =>
@@ -384,4 +464,23 @@ internal static class OstyAllyHandPeekService
 internal static class OstyAllyHandPeekCombatCleanupPatch
 {
     private static void Postfix() => OstyAllyHandPeekService.ClearTransientState();
+}
+
+[HarmonyPatch(typeof(NRemoteMouseCursorContainer), "UpdateCursorVisibility")]
+internal static class OstyAllyPeekRemoteCursorVisibilityPatch
+{
+    private static readonly System.Reflection.MethodInfo? GetCursorMethod =
+        AccessTools.Method(typeof(NRemoteMouseCursorContainer), "GetCursor", [typeof(ulong)]);
+
+    private static void Postfix(NRemoteMouseCursorContainer __instance)
+    {
+        if (OstyAllyHandPeekService.ActivePeekCursorPartnerNetId is not { } partnerNetId)
+            return;
+
+        if (GetCursorMethod?.Invoke(__instance, [partnerNetId]) is NRemoteMouseCursor cursor &&
+            GodotObject.IsInstanceValid(cursor))
+        {
+            cursor.Visible = true;
+        }
+    }
 }

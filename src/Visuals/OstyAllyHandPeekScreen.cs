@@ -407,8 +407,9 @@ internal sealed class OstyAllyHandPeekScreen : Control, IOverlayScreen
 
     private void OnVictimGuiInput(InputEvent @event)
     {
-        if (@event is InputEventMouseButton or InputEventMouseMotion or InputEventKey
-            or InputEventJoypadButton or InputEventJoypadMotion)
+        // Block clicks, keys, and controller buttons while leaving mouse motion untouched so
+        // PeerInputSynchronizer continues streaming the victim's live cursor position to Osty.
+        if (@event is InputEventMouseButton or InputEventKey or InputEventJoypadButton or InputEventJoypadMotion)
         {
             AcceptEvent();
         }

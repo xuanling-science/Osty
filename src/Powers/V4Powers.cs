@@ -47,9 +47,16 @@ public sealed class QuickReloadPower() : OstyBuff("poised_toss", fallbackIcon: "
                 GripTossService.Hand(player).Count == 0)
                 break;
 
-            var prefs = new CardSelectorPrefs(new LocString("gameplay_ui", "OSTY-SELECT_TOSS"), 1);
-            var chosen = (await CardSelectCmd.FromHand(context, player, prefs, null, this)).FirstOrDefault();
-            if (chosen is null || CombatManager.Instance.IsOverOrEnding)
+            CardModel? chosen = null;
+            while (!CombatManager.Instance.IsOverOrEnding && GripTossService.CanToss(Owner) &&
+                GripTossService.Hand(player).Count > 0)
+            {
+                var prefs = new CardSelectorPrefs(new LocString("gameplay_ui", "OSTY-SELECT_TOSS"), 1);
+                chosen = (await CardSelectCmd.FromHand(context, player, prefs, null, this)).FirstOrDefault();
+                if (chosen is null || chosen.Pile?.Type == PileType.Hand)
+                    break;
+            }
+            if (chosen is null || chosen.Pile?.Type != PileType.Hand || CombatManager.Instance.IsOverOrEnding)
                 break;
 
             Flash();

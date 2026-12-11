@@ -195,7 +195,7 @@ func _prepare_icons(source: String, output: String) -> bool:
 	if bone == null or hud == null:
 		return false
 	# All treasure-room poses share the same canvas, wrist position and flame tail.
-	for pose in ["point", "paper", "rock"]:
+	for pose in ["point", "paper", "rock", "scissors"]:
 		var stem := "osty_" + str(pose)
 		var arm := Image.load_from_file(source.path_join(stem + ".png"))
 		if arm == null or arm.get_size() != ARM_POINTING_SIZE or not arm.detect_alpha() or not arm.get_used_rect().has_area():

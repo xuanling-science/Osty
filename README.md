@@ -1,6 +1,6 @@
 # Osty —《杀戮尖塔 2》独立角色模组（开发者协作手册）
 
-当前模组版本为 `0.9.13`。
+当前模组版本为 `0.9.14`。
 
 > 本文档面向模组开发组成员（程序 / 策划 / 美术 / 测试），涵盖环境搭建、代码架构、新增内容流程、STS2 引擎与 BaseLib 踩坑记录、协作规范及版本更新日志。
 
@@ -271,6 +271,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ..\verification\check-v4.ps1
 - **修复与底层优化**：
 - **验证记录**：
 -->
+
+### v0.9.14（2026-12-12）
+- **多人实战 Bug 集中修复**：
+  - **骨量承伤统一口径**：`BoneMassService.CanAbsorbDamage` 统一改为 `!props.HasFlag(ValueProp.Unblockable)`，彻底修复`荆棘`、`腐朽/瓦解`（`DisintegrationPower`）、`缠绕`、`火焰屏障`、`电击`、`炸弹`等全部可格挡伤害负面效果/能力绕过骨量的问题；所有真实直接扣血（`中毒`、`窒息`、`招手`、`懊悔`、骨债溢伤等 `Unblockable`）仍正确绕过骨量直接扣血。
+  - **掷出选牌防队友抢扔卡死**：新增 `HandSelectionSyncPatch`（拦截 `NPlayerHand.Remove` 与 `RevalidateSelectionAfterStateChange`），当玩家已点选待确认的掷出手牌在确认前被队友「这是啥？扔了」先一步掷出时，立即从待确认区清理该牌并恢复手牌中其余可选牌的点选与确认状态；同时在 `GripTossCard.SelectHandAsync` 与 `蓄势待掷` 补入同帧重试兜底。
+  - **宝箱房剪刀手势修复**：`prepare_visuals.gd` 与 `build.ps1` 补齐 `osty_scissors.png` 打包与校验，`Ribwright.CustomArmScissorsTexturePath` 改为独立剪刀手贴图 `res://Osty/icons/osty_scissors.ctex`（不再复用前指手势）。
+  - **「这是啥？扔了」显示队友实时鼠标**：新增 `OstyAllyPeekRemoteCursorVisibilityPatch` 并在选牌弹窗打开期间将 `NGame.Instance.RemoteCursorContainer` 提至顶层（`ZIndex = 100`，关闭自动还原），同时取消被选者侧对鼠标移动事件的吞噬，奥斯提侧现在可直接在手牌最上层实时看到被选队友鼠标移动示意。
+  - **多人画笔与瞄准线配色**：为 `Ribwright` 补全专属深紫色地图画笔 `MapDrawingColor`（`#6F2DA8`）与紫色多人瞄准线 `RemoteTargetingLineColor`（`#B47CFF`）；同时补齐 `OstyBoneCocoon` 的 `MultiplayerOnly` 标记。
+- **验证记录**：`OstyV4Regression.cs` 补齐荆棘/腐朽骨量吸收、剪刀手势贴图尺寸、深紫画笔配色与 `OstyBoneCocoon` 多人标记断言，全量 V4 + M5 回归通过（`runtime-check-v0.9.14.log`）。
 
 ### v0.9.13（2026-12-11）
 - **「这是啥？扔了」指向骨手视觉调整**：放大指向骨手尺寸（缩放 `0.58 → 0.82`）使其蓝色尾焰自然延伸超出屏幕顶部边界，同时略微提高指尖落点间距，确保放大后指尖依然完全不遮挡卡牌标题与信息。
