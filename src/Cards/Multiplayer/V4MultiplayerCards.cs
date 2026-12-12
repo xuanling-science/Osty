@@ -69,6 +69,7 @@ public sealed class OstyBorrowedWallPunch() : OstyCard(1, CardType.Attack, CardR
         }
 
         // Step 2: Settle body attack.
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await Hit(context, play);
 
         // Step 3: If enemies remain alive and lent card is still in ally's hand, throw it as Osty (ungripped).
@@ -130,6 +131,7 @@ public sealed class OstyLendAHand() : OstyCard(2, CardType.Attack, CardRarity.Un
 
     protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         // Freeze snapshot count at play time and compute single-hit AoE base damage.
         int count = CountTeamDirtyCards(this);
         decimal baseDamage = DynamicVars.CalculationBase.BaseValue + DynamicVars.ExtraDamage.BaseValue * count;
@@ -160,6 +162,7 @@ public sealed class OstyJointGuarantor() : OstyCard(1, CardType.Skill, CardRarit
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         var combat = Bearer.CombatState;
         if (combat is null || CombatManager.Instance.IsOverOrEnding)
             return;
@@ -220,6 +223,7 @@ public sealed class OstyCoveringBarrage() : OstyCard(1, CardType.Skill, CardRari
 
         var prefs = new CardSelectorPrefs(new LocString("gameplay_ui", "OSTY-SELECT_COCOON_SEAL"), 0, 1);
         var selected = await CardSelectCmd.FromHand(context, ally, prefs, BoneCocoonService.CanSealCard, this);
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         var sealedCard = selected.FirstOrDefault();
         if (sealedCard is null || CombatManager.Instance.IsOverOrEnding)
             return;
@@ -250,6 +254,7 @@ public sealed class OstySharedMarrow() : OstyCard(2, CardType.Power, CardRarity.
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this, play.Target);
         var target = play.Target;
         if (target is null && Bearer.CombatState is { } combat)
         {

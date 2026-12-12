@@ -30,6 +30,7 @@ public sealed class OstyStripToRepay() : OstyCard(0, CardType.Skill, CardRarity.
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         if (!await Strip(context, Number("Strip")) || CombatManager.Instance.IsOverOrEnding)
             return;
         var debts = BoneDebtService.HandDebtsPrioritizingUnchained(Owner).Take(Number("MaxDebts")).ToArray();
@@ -69,6 +70,7 @@ public sealed class OstyShiftBlame() : OstyCard(1, CardType.Attack, CardRarity.U
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         var debts = BoneDebtService.HandDebtsPrioritizingUnchained(Owner);
         var otherJunk = GripTossService.Hand(Owner)
             .Where(c => c != this && c is not OstyBoneDebt && c.Type is CardType.Status or CardType.Curse);
@@ -100,8 +102,11 @@ public sealed class OstyShackleDebt() : OstyCard(1, CardType.Skill, CardRarity.R
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Count", 1)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("TOSS")];
 
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        PowerCmd.Apply<ReTossPower>(context, Bearer, Number("Count"), Bearer, this);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return PowerCmd.Apply<ReTossPower>(context, Bearer, Number("Count"), Bearer, this);
+    }
 
     protected override void OnUpgrade() => Upgrade("Count", 1);
 }
@@ -116,6 +121,7 @@ public sealed class OstyDeferPayment() : OstyCard(1, CardType.Skill, CardRarity.
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await Block(play);
         await PowerCmd.Apply<DeferPaymentPower>(context, Bearer, 1, Bearer, this);
         int newlyChained = BoneDebtService.ChainAllInHand(Owner);
@@ -143,7 +149,11 @@ public sealed class OstySettlementDay() : OstyCard(2, CardType.Attack, CardRarit
     ];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromCard<OstyBoneDebt>()];
 
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) => HitCalculated(context, play);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return HitCalculated(context, play);
+    }
 
     protected override void OnUpgrade()
     {
@@ -159,8 +169,11 @@ public sealed class OstyCreditShield() : OstyCard(1, CardType.Power, CardRarity.
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Block", 3)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromCard<OstyBoneLoan>()];
 
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        PowerCmd.Apply<CreditShieldPower>(context, Bearer, Number("Block"), Bearer, this);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return PowerCmd.Apply<CreditShieldPower>(context, Bearer, Number("Block"), Bearer, this);
+    }
 
     protected override void OnUpgrade() => Upgrade("Block", 1);
 }
@@ -173,8 +186,11 @@ public sealed class OstyUsuryBacklash() : OstyCard(1, CardType.Power, CardRarity
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromCard<OstyBoneDebt>(), BoneTips.For("DEFAULT")];
 
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        PowerCmd.Apply<UsuryBacklashPower>(context, Bearer, Number("Damage"), Bearer, this);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return PowerCmd.Apply<UsuryBacklashPower>(context, Bearer, Number("Damage"), Bearer, this);
+    }
 
     protected override void OnUpgrade() => Upgrade("Damage", 2);
 }

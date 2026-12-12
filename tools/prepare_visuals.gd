@@ -292,6 +292,12 @@ func _verify_scene(path: String, sprite_path: NodePath, animations: Array[String
 		push_error("Could not load " + path)
 		return false
 	var instance := scene.instantiate()
+	if path == BATTLE_SCENE:
+		var player = instance.get_node_or_null("CardMotion")
+		if not player or not player.has_method("play_card") or not player.has_method("is_acting"):
+			push_error("Osty card motion controller missing")
+			instance.free()
+			return false
 	var sprite := instance.get_node_or_null(sprite_path)
 	var data: Resource = sprite.get("skeleton_data_res") if sprite != null else null
 	var complete: bool = data != null and data.call("is_skeleton_data_loaded")

@@ -28,6 +28,7 @@ public sealed class OstyDeadlineExecution() : OstyCard(2, CardType.Attack, CardR
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await Hit(context, play);
         if (CombatManager.Instance.IsOverOrEnding)
             return;
@@ -63,6 +64,7 @@ public sealed class OstyMortgageBone() : OstyCard(0, CardType.Skill, CardRarity.
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         if (!await Strip(context, Number("Strip")) || CombatManager.Instance.IsOverOrEnding || !Bearer.IsAlive)
             return;
         await OstyBoneLoan.CreateInHandAsync(Owner, 2, upgraded: IsUpgraded);
@@ -83,6 +85,7 @@ public sealed class OstyBankruptcyReset() : OstyCard(1, CardType.Skill, CardRari
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         var targets = GripTossService.Hand(Owner)
             .Where(card => card != this && card.Type is CardType.Status or CardType.Curse)
             .ToArray();
@@ -121,8 +124,11 @@ public sealed class OstyBoneCreditor() : OstyCard(3, CardType.Power, CardRarity.
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromCard<OstyBoneLoan>(), HoverTipFactory.FromCard<OstyBoneDebt>()];
 
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        PowerCmd.Apply<BoneCreditorPower>(context, Bearer, Number("Loans"), Bearer, this);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return PowerCmd.Apply<BoneCreditorPower>(context, Bearer, Number("Loans"), Bearer, this);
+    }
 
     protected override void OnUpgrade() => RemoveKeyword(CardKeyword.Ethereal);
 }

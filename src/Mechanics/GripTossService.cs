@@ -252,6 +252,8 @@ internal static class GripTossService
         IReadOnlyList<Creature> targets = allEnemies ? enemies.ToArray()
             : [preferredTarget is not null && enemies.Contains(preferredTarget)
                 ? preferredTarget : throwerPlayer.RunState.Rng.CombatTargets.NextItem(enemies)!];
+        if (card is Osty.Cards.OstyTombColossus && !isReTossEcho)
+            OstyCardMotion.Play(owner, nameof(Osty.Cards.OstyTombColossus));
         OstyGripTossSfx.Throw(sequenceIndex, kept);
         OstyTossVisual.Throw(trajectory, targets, type);
         OstyGripTossSfx.Impact(allEnemies);

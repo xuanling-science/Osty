@@ -26,6 +26,7 @@ public sealed class OstyFiveFingerBarrage() : GripTossCard(2, CardType.Attack, C
         [HoverTipFactory.FromCard<OstyBoneChunk>(), BoneTips.For("GRIP"), BoneTips.For("TOSS")];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await OstyBoneChunk.CreateInHandAsync(Owner, Number("Chunks"));
         if (!GripTossService.CanToss(Bearer))
             return;
@@ -42,8 +43,11 @@ public sealed class OstyThousandHandsFake() : GripTossCard(2, CardType.Power, Ca
     TargetType.Self, "osty_thousand_hands_fake")
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("TOSS")];
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        PowerCmd.Apply<ThousandHandsFakePower>(context, Bearer, 1, Bearer, this);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return PowerCmd.Apply<ThousandHandsFakePower>(context, Bearer, 1, Bearer, this);
+    }
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
 
@@ -56,6 +60,7 @@ public sealed class OstyThrowWholeArm() : GripTossCard(2, CardType.Attack, CardR
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         if (!GripTossService.CanToss(Bearer))
             return;
         var handSnapshot = GripTossService.Hand(Owner).Where(card => card != this).ToArray();
@@ -76,6 +81,7 @@ public sealed class OstyIronGrip() : GripTossCard(1, CardType.Skill, CardRarity.
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await PowerCmd.Apply<IronGripTurnPower>(context, Bearer, 1, Bearer, this);
         if (IsUpgraded)
             await Draw(context, 1);

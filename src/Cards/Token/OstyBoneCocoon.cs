@@ -89,6 +89,7 @@ public sealed class OstyBoneCocoon() : OstyCard(1, CardType.Skill, CardRarity.To
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await BoneCocoonService.HatchAsync(context, this);
     }
 

@@ -1,9 +1,14 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/creature_visuals/osty.tscn" id="1_osty"]
+
+[ext_resource type="Script" path="res://Osty/scenes/card_motion.gd" id="2_motion"]
 
 [node name="OstyBattle" instance=ExtResource("1_osty")]
 
 [node name="FormVfx" type="Control" parent="." index="4"]
 unique_name_in_owner = true
 mouse_filter = 2
+
+[node name="CardMotion" type="Node2D" parent="."]
+script = ExtResource("2_motion")

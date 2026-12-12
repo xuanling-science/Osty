@@ -23,8 +23,11 @@ public sealed class OstyPoke() : CustomCardModel(1, CardType.Attack, CardRarity.
     protected override HashSet<CardTag> CanonicalTags => [CardTag.Strike];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(6, ValueProp.Move)];
 
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play).Targeting(play.Target!).Execute(context);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play).Targeting(play.Target!).Execute(context);
+    }
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3);
 }
@@ -37,8 +40,11 @@ public sealed class OstyDefend() : CustomCardModel(1, CardType.Skill, CardRarity
     protected override HashSet<CardTag> CanonicalTags => [CardTag.Defend];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(5, ValueProp.Move)];
 
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
+    }
 
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3);
 }
@@ -52,6 +58,7 @@ public sealed class OstyBodyguard() : OstyCard(1, CardType.Skill, CardRarity.Bas
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await CreatureCmd.TriggerAnim(Owner.Creature, "Cast", Owner.Character.CastAnimDelay);
         await Grow(context, Number("Grow"));
     }
@@ -75,6 +82,7 @@ public sealed class OstyUnleash() : CustomCardModel(1, CardType.Attack, CardRari
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         var state = BoneMassService.State(Owner.Creature);
         state.PlayedUnleashOrRampageThisTurn = true;
         var rubbing = !state.BoneRubbingUsedThisTurn

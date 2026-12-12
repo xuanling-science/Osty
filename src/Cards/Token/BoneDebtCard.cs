@@ -44,6 +44,7 @@ public sealed class OstyBoneDebt() : OstyCard(1, CardType.Status, CardRarity.Tok
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         OstyDebtSfx.PlayRepay();
         if (CombatManager.Instance.IsOverOrEnding || Bearer.CombatState is null)
             return;

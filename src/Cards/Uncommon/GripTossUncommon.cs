@@ -28,6 +28,7 @@ public sealed class OstyCatchThis() : GripTossCard(1, CardType.Attack, CardRarit
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         var selected = await SelectHandAsync(context, "SELECT_TOSS", Number("Toss"), optional: true);
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await GripTossService.TossSequenceAsync(context, selected, play.Target);
     }
 
@@ -42,6 +43,7 @@ public sealed class OstyWarmPalmBone() : GripTossCard(1, CardType.Power, CardRar
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await PowerCmd.Apply<WarmPalmBonePower>(context, Bearer, Number("Block"), Bearer, this);
         if (Bearer.CombatState is not null)
             GripTossService.Expand(Bearer, Number("Cap"));
@@ -56,8 +58,11 @@ public sealed class OstyReleaseVolley() : GripTossCard(1, CardType.Power, CardRa
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Draw", 1)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("COLLAPSE"), BoneTips.For("GRIP"), BoneTips.For("TOSS")];
 
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        PowerCmd.Apply<ReleaseVolleyPower>(context, Bearer, Number("Draw"), Bearer, this);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return PowerCmd.Apply<ReleaseVolleyPower>(context, Bearer, Number("Draw"), Bearer, this);
+    }
 
     protected override void OnUpgrade() => Upgrade("Draw", 1);
 }
@@ -71,6 +76,7 @@ public sealed class OstyFistCrush() : GripTossCard(2, CardType.Skill, CardRarity
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         var cards = GripTossService.State(Bearer).GrippedCards();
         if (cards.Length == 0)
             return;
@@ -106,6 +112,7 @@ public sealed class OstyGhostflameCoat() : GripTossCard(1, CardType.Skill, CardR
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         var discardPile = PileType.Discard.GetPile(Owner);
         if (discardPile.Cards.Count == 0 || GripTossService.Hand(Owner).Count >= 10)
             return;
@@ -144,6 +151,10 @@ public sealed class OstyBoneBoomerang() : GripTossCard(1, CardType.Attack, CardR
             await GripTossService.GripAsync(context.Choice, this);
     }
 
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) => Hit(context, play);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return Hit(context, play);
+    }
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3);
 }

@@ -34,6 +34,7 @@ public sealed class OstyBoneLoan() : OstyCard(0, CardType.Skill, CardRarity.Toke
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         OstyDebtSfx.PlayLoan();
         await Energy(1);
         await Draw(context, 1);

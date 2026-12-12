@@ -23,8 +23,11 @@ public sealed class OstySignBonePact() : OstyCard(1, CardType.Skill, CardRarity.
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Loans", 2)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromCard<OstyBoneLoan>()];
 
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        OstyBoneLoan.CreateInHandAsync(Owner, Number("Loans"));
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return OstyBoneLoan.CreateInHandAsync(Owner, Number("Loans"));
+    }
 
     protected override void OnUpgrade() => Upgrade("Loans", 1);
 }
@@ -39,6 +42,7 @@ public sealed class OstyAdvanceMarrow() : OstyCard(1, CardType.Skill, CardRarity
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await Grow(context, Number("Grow"));
         await OstyBoneLoan.CreateInHandAsync(Owner, 1);
     }
@@ -55,6 +59,7 @@ public sealed class OstyCreditAmmo() : OstyCard(1, CardType.Skill, CardRarity.Un
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await OstyBoneLoan.CreateInHandAsync(Owner, 1);
         if ((await OstyBoneChunk.CreateInHandAsync(Owner, 1, IsUpgraded)).FirstOrDefault() is { } chunk)
             await GripTossService.GripAsync(context, chunk);
@@ -70,6 +75,7 @@ public sealed class OstyDebtCollectJab() : OstyCard(1, CardType.Attack, CardRari
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await Hit(context, play);
         if (!CombatManager.Instance.IsOverOrEnding)
             await OstyBoneLoan.CreateInHandAsync(Owner, 1);
@@ -97,6 +103,7 @@ public sealed class OstyDefaultStrike() : OstyCard(1, CardType.Attack, CardRarit
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         bool defaulted = BoneDebtService.DefaultsThisCombat(Bearer) > 0;
         bool hasDebt = BoneDebtService.HandDebts(Owner).Length > 0;
         await HitCalculated(context, play);

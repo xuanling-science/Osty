@@ -42,6 +42,7 @@ public sealed class OstyBoneShards() : OstyCard(1, CardType.Attack, CardRarity.U
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         int spent = await StripAll(context);
         decimal damage = DynamicVars.CalculationBase.BaseValue + spent + (spent > 0 ? Number("CollapseBonus") : 0);
         await HitAll(context, play, damage);
@@ -64,9 +65,12 @@ public sealed class OstyRattle() : OstyCard(1, CardType.Attack, CardRarity.Uncom
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         [new DamageVar(5, ValueProp.Move), HitCount(static card => 1 + BoneMassService.State(card.Owner.Creature).StripsThisTurn)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("STRIP")];
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        Attack(play, DynamicVars.Damage.BaseValue).WithHitCount(1 + BoneMassService.State(Bearer).StripsThisTurn)
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return Attack(play, DynamicVars.Damage.BaseValue).WithHitCount(1 + BoneMassService.State(Bearer).StripsThisTurn)
             .Targeting(play.Target!).Execute(context);
+    }
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2);
 }
 
@@ -86,7 +90,11 @@ public sealed class OstyProtector() : OstyCard(2, CardType.Attack, CardRarity.To
             .WithMultiplier(static (card, _) => HighestBone(card))
     ];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("BONE_MASS_POWER")];
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) => HitCalculated(context, play);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return HitCalculated(context, play);
+    }
     protected override void OnUpgrade() => DynamicVars.CalculationBase.UpgradeValueBy(4);
     private static int HighestBone(CardModel card) => BoneMassService.ActiveState(card.Owner.Creature)?.MaxBoneMassThisCombat ?? 0;
 }
@@ -104,7 +112,11 @@ public sealed class OstyRightHand() : OstyCard(1, CardType.Attack, CardRarity.Ra
         DynamicVars.Damage.BaseValue += Number("Growth");
     }
 
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) => Hit(context, play);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this, play.Target);
+        return Hit(context, play);
+    }
     protected override void OnUpgrade()
     {
         DynamicVars.Damage.UpgradeValueBy(4);
@@ -120,6 +132,7 @@ public sealed class OstySacrifice() : OstyCard(1, CardType.Skill, CardRarity.Unc
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("BONE_MASS_POWER"), BoneTips.For("STRIP")];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         int spent = await StripAll(context);
         await Block(play, Number("Block") + 2 * spent);
     }
@@ -136,7 +149,11 @@ public sealed class OstyReanimate() : OstyCard(2, CardType.Skill, CardRarity.Unc
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [Growth(12)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("GROW")];
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) => Grow(context, Number("Grow"));
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return Grow(context, Number("Grow"));
+    }
     protected override void OnUpgrade() => Upgrade("Grow", 4);
 }
 
@@ -145,7 +162,11 @@ public sealed class OstyMarrowDouble() : OstyCard(2, CardType.Skill, CardRarity.
 {
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("BONE_MASS_POWER")];
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) => BoneMassService.GrowAsync(context, Bearer, Bone);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return BoneMassService.GrowAsync(context, Bearer, Bone);
+    }
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
 
@@ -161,8 +182,11 @@ public sealed class OstyEmergencyRebuild() : OstyCard(1, CardType.Skill, CardRar
         new CalculatedBlockVar(ValueProp.Move).WithMultiplier(static (card, _) => GripTossService.TossesThisCombat(card.Owner.Creature))
     ];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("TOSS")];
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        CreatureCmd.GainBlock(Bearer, DynamicVars.CalculatedBlock.Calculate(null), DynamicVars.CalculatedBlock.Props, play);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return CreatureCmd.GainBlock(Bearer, DynamicVars.CalculatedBlock.Calculate(null), DynamicVars.CalculatedBlock.Props, play);
+    }
     protected override void OnUpgrade()
     {
         DynamicVars.CalculationBase.UpgradeValueBy(2);
@@ -178,6 +202,7 @@ public sealed class OstySeverFinger() : OstyCard(0, CardType.Skill, CardRarity.U
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("STRIP"), HoverTipFactory.ForEnergy(this)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         if (await Strip(context, 5))
         {
             await Energy(2);
@@ -192,8 +217,11 @@ public sealed class OstyCalcify() : OstyCard(1, CardType.Power, CardRarity.Uncom
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Calcify", 1)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("CALCIFY_POWER")];
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        PowerCmd.Apply<Powers.CalcifyPower>(context, Bearer, Number("Calcify"), Bearer, this);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return PowerCmd.Apply<Powers.CalcifyPower>(context, Bearer, Number("Calcify"), Bearer, this);
+    }
     protected override void OnUpgrade() => Upgrade("Calcify", 1);
 }
 
@@ -204,6 +232,7 @@ public sealed class OstyNecroMastery() : OstyCard(1, CardType.Power, CardRarity.
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("BONE_MASS_POWER"), BoneTips.For("GROW")];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await PowerCmd.Apply<NecroMasteryOstyPower>(context, Bearer, 1, Bearer, this);
         if (IsUpgraded)
             await Grow(context, Number("Grow"));
@@ -218,6 +247,7 @@ public sealed class OstyOssifiedArmor() : OstyCard(1, CardType.Power, CardRarity
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("BONE_MASS_POWER")];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         var power = await PowerCmd.Apply<OssifiedArmorPower>(context, Bearer, Number("LowBlock"), Bearer, this);
         power?.AddThresholdBonus(Number("HighBlock") - Number("LowBlock"));
     }

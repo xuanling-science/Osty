@@ -27,6 +27,7 @@ public sealed class OstyHoldTight() : GripTossCard(1, CardType.Skill, CardRarity
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await Block(play);
         await SelectAndGripAsync(context, Number("Grip"), optional: true);
     }
@@ -46,6 +47,7 @@ public sealed class OstyCasualToss() : GripTossCard(1, CardType.Attack, CardRari
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await Hit(context, play);
         await SelectAndTossAsync(context, play.Target);
     }
@@ -64,6 +66,7 @@ public sealed class OstyMoldChunk() : GripTossCard(1, CardType.Skill, CardRarity
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await Grow(context, Number("Grow"));
         if ((await OstyBoneChunk.CreateInHandAsync(Owner, 1, IsUpgraded)).FirstOrDefault() is { } chunk)
             await GripTossService.GripAsync(context, chunk);
@@ -86,6 +89,7 @@ public sealed class OstyPickAndChoose() : GripTossCard(1, CardType.Skill, CardRa
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await Draw(context, Number("Draw"));
         await SelectAndGripAsync(context, 1);
     }
@@ -104,6 +108,8 @@ public sealed class OstySlipHand() : GripTossCard(0, CardType.Skill, CardRarity.
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        if (!IsUpgraded)
+            global::Osty.Visuals.OstyCardMotion.Play(this);
         bool tossed;
         if (IsUpgraded)
             tossed = await SelectAndTossAsync(context, play.Target);
@@ -131,8 +137,12 @@ public sealed class OstyHeavyHeave() : GripTossCard(1, CardType.Attack, CardRari
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        // The release follows the hand picker. The no-target path still gets a gesture.
         if (!GripTossService.CanToss(Bearer) || GripTossService.Hand(Owner).All(card => card == this))
+        {
+            global::Osty.Visuals.OstyCardMotion.Play(this);
             return;
+        }
         bool stripped = await Strip(context, Number("Strip"));
         bool tossed = await SelectAndTossAsync(context, play.Target, stripped ? Number("Bonus") : 0);
         if (stripped && tossed && play.Target is { IsAlive: true })

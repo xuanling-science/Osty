@@ -33,6 +33,7 @@ public sealed class OstyBoneChunk() : OstyCard(0, CardType.Skill, CardRarity.Tok
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         OstyGripTossSfx.Grow();
         await Grow(context, Number("Grow"));
     }

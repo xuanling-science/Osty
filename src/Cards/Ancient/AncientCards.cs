@@ -22,8 +22,11 @@ public sealed class OstyOssuaryDecree() : OstyCard(2, CardType.Power, CardRarity
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [BoneTips.For("STRIP"), BoneTips.For("BONE_MASS_POWER")];
 
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        PowerCmd.Apply<OssuaryDecreePower>(context, Bearer, 1, Bearer, this);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return PowerCmd.Apply<OssuaryDecreePower>(context, Bearer, 1, Bearer, this);
+    }
 
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
@@ -43,6 +46,7 @@ public sealed class OstyBoneRampage() : OstyCard(1, CardType.Attack, CardRarity.
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         var state = BoneMassService.State(Bearer);
         state.PlayedUnleashOrRampageThisTurn = true;
         var rubbing = !state.BoneRubbingUsedThisTurn

@@ -32,6 +32,7 @@ public sealed class OstyQuickSplint() : OstyCard(0, CardType.Skill, CardRarity.U
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         var state = BoneMassService.State(Bearer);
         if (Bone == 0 && !state.QuickSplintZeroBonusUsedThisTurn)
         {
@@ -78,8 +79,11 @@ public sealed class OstyBoneBrace() : OstyCard(1, CardType.Skill, CardRarity.Unc
         return attacks + chunks;
     }
 
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        CreatureCmd.GainBlock(Bearer, DynamicVars.CalculatedBlock.Calculate(null), DynamicVars.CalculatedBlock.Props, play);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return CreatureCmd.GainBlock(Bearer, DynamicVars.CalculatedBlock.Calculate(null), DynamicVars.CalculatedBlock.Props, play);
+    }
 
     protected override void OnUpgrade()
     {
@@ -98,6 +102,7 @@ public sealed class OstyFlickParry() : GripTossCard(1, CardType.Skill, CardRarit
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await Block(play);
         if (!GripTossService.CanToss(Bearer) || CombatManager.Instance.IsOverOrEnding)
             return;
@@ -123,8 +128,11 @@ public sealed class OstyEmberBetweenFingers() : OstyCard(1, CardType.Power, Card
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Bonus", 3)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("GRIP"), BoneTips.For("TOSS")];
 
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        PowerCmd.Apply<EmberBetweenFingersPower>(context, Bearer, Number("Bonus"), Bearer, this);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return PowerCmd.Apply<EmberBetweenFingersPower>(context, Bearer, Number("Bonus"), Bearer, this);
+    }
 
     protected override void OnUpgrade() => Upgrade("Bonus", 2);
 }
@@ -136,8 +144,11 @@ public sealed class OstyShatterSplash() : OstyCard(1, CardType.Power, CardRarity
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Damage", 10)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("COLLAPSE")];
 
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        PowerCmd.Apply<ShatterSplashPower>(context, Bearer, Number("Damage"), Bearer, this);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return PowerCmd.Apply<ShatterSplashPower>(context, Bearer, Number("Damage"), Bearer, this);
+    }
 
     protected override void OnUpgrade() => Upgrade("Damage", 4);
 }
@@ -148,8 +159,11 @@ public sealed class OstyQuickReload() : OstyCard(2, CardType.Power, CardRarity.R
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("TOSS")];
 
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        PowerCmd.Apply<QuickReloadPower>(context, Bearer, 1, Bearer, this);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return PowerCmd.Apply<QuickReloadPower>(context, Bearer, 1, Bearer, this);
+    }
 
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }

@@ -34,7 +34,11 @@ public sealed class OstyCrackedBoneNeedle() : OstyCard(1, CardType.Attack, CardR
             await PowerCmd.Apply<VulnerablePower>(context.Choice, enemy, Number("Vulnerable"), Owner.Creature, this);
     }
 
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) => Hit(context, play);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return Hit(context, play);
+    }
 
     protected override void OnUpgrade()
     {
@@ -55,6 +59,7 @@ public sealed class OstyDislocateSlam() : OstyCard(1, CardType.Attack, CardRarit
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await Hit(context, play);
         if (!Bearer.IsAlive || CombatManager.Instance.IsOverOrEnding)
             return;

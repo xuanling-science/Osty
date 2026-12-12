@@ -55,9 +55,15 @@ public abstract class GripTossCard(int cost, CardType type, CardRarity rarity, T
     private protected async Task<bool> SelectAndTossAsync(PlayerChoiceContext context, Creature? target,
         int bonusDamage = 0)
     {
+        bool delayed = this is OstyHeavyHeave or OstySlipHand;
         while (GripTossService.CanToss(Bearer))
         {
             var selected = await SelectHandAsync(context, "SELECT_TOSS");
+            if (delayed)
+            {
+                global::Osty.Visuals.OstyCardMotion.Play(this);
+                delayed = false;
+            }
             var card = selected.FirstOrDefault();
             if (card is null)
                 return false;
@@ -73,7 +79,8 @@ public abstract class GripTossCard(int cost, CardType type, CardRarity rarity, T
 
             return await GripTossService.TossCardAsync(context, card, target, bonusDamage);
         }
-
+        if (delayed)
+            global::Osty.Visuals.OstyCardMotion.Play(this);
         return false;
     }
 }

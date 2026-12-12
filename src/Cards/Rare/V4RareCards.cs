@@ -31,6 +31,7 @@ public sealed class OstyMyriadEcho() : OstyCard(2, CardType.Attack, CardRarity.U
 
     protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         int hits = 1 + (GripTossService.ExistingState(Bearer)?.TossesThisCombat ?? 0);
         return Attack(play, DynamicVars.Damage.BaseValue).WithHitCount(hits).Targeting(play.Target!).Execute(context);
     }
@@ -54,6 +55,7 @@ public sealed class OstyTerminalCollapse() : OstyCard(2, CardType.Attack, CardRa
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await StripAll(context);
         if (CombatManager.Instance.IsOverOrEnding || play.Target is not { IsAlive: true })
             return;
@@ -101,6 +103,7 @@ public sealed class OstyOssuaryTide() : OstyCard(1, CardType.Skill, CardRarity.R
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         GripTossService.State(Bearer).GlobalBoneChunkTossBonus += Number("Bonus");
         var gained = new List<CardModel>();
         int space = Math.Max(0, 10 - GripTossService.Hand(Owner).Count);
@@ -145,6 +148,7 @@ public sealed class OstyCreditReplica() : GripTossCard(1, CardType.Skill, CardRa
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         var selected = await SelectHandAsync(context, "SELECT_REPLICA", filter: card => card is not OstyBoneCocoon);
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         if (selected.FirstOrDefault() is { } source && !CombatManager.Instance.IsOverOrEnding)
         {
             var clone = source.CreateClone();
@@ -173,6 +177,7 @@ public sealed class OstyMarrowFrenzy() : OstyCard(0, CardType.Skill, CardRarity.
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         int spent = await StripAll(context);
         int procs = spent / Number("Threshold");
         if (procs > 0 && !CombatManager.Instance.IsOverOrEnding)
@@ -192,8 +197,11 @@ public sealed class OstyPowerPitch() : OstyCard(2, CardType.Power, CardRarity.Ra
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("GRIP"), BoneTips.For("TOSS")];
 
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        PowerCmd.Apply<PowerPitchPower>(context, Bearer, 1, Bearer, this);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return PowerCmd.Apply<PowerPitchPower>(context, Bearer, 1, Bearer, this);
+    }
 
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
@@ -208,6 +216,7 @@ public sealed class OstyFullGrasp() : OstyCard(1, CardType.Power, CardRarity.Unc
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         if (Bearer.CombatState is not null)
             GripTossService.Expand(Bearer, Number("Cap"));
         var power = await PowerCmd.Apply<FullGraspPower>(context, Bearer, Number("Draw"), Bearer, this);
@@ -224,8 +233,11 @@ public sealed class OstyDebtShiftAura() : OstyCard(2, CardType.Power, CardRarity
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromCard<OstyBoneDebt>(), BoneTips.For("DEFAULT"), HoverTipFactory.FromPower<VulnerablePower>()];
 
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        PowerCmd.Apply<DebtShiftAuraPower>(context, Bearer, 1, Bearer, this);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return PowerCmd.Apply<DebtShiftAuraPower>(context, Bearer, 1, Bearer, this);
+    }
 
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
@@ -239,6 +251,7 @@ public sealed class OstyOssifyExcess() : OstyCard(2, CardType.Power, CardRarity.
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         int current = Bearer.GetPowerAmount<OssifyExcessPower>();
         int add = Math.Max(0, Math.Min(100, current + Number("Percent")) - current);
         if (add > 0)
@@ -262,6 +275,7 @@ public sealed class OstyStripToAmmo() : OstyCard(1, CardType.Power, CardRarity.R
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         var power = await PowerCmd.Apply<StripToAmmoPower>(context, Bearer, 1, Bearer, this);
         power?.RegisterThreshold(Number("Threshold"));
     }

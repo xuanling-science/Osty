@@ -31,6 +31,7 @@ public sealed class OstyTitanPalm() : OstyCard(3, CardType.Attack, CardRarity.Ra
         [BoneTips.For("BONE_MASS_POWER"), BoneTips.For("GROW"), HoverTipFactory.Static(StaticHoverTip.Fatal)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this, play.Target);
         var target = play.Target!;
         bool fatal = target.IsMonster && !target.IsPet && target.Powers.All(power => power.ShouldOwnerDeathTriggerFatal());
         var attack = await HitCalculated(context, play);
@@ -53,6 +54,7 @@ public sealed class OstyBoneStorm() : OstyCard(0, CardType.Attack, CardRarity.Ra
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("STRIP")];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         int hits = ResolveEnergyXValue();
         for (int index = 0; index < hits; index++)
         {
@@ -81,6 +83,7 @@ public sealed class OstyCollapseReboot() : OstyCard(1, CardType.Skill, CardRarit
         [BoneTips.For("BONE_MASS_POWER"), BoneTips.For("STRIP"), BoneTips.For("GROW"), HoverTipFactory.ForEnergy(this)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         int spent = await StripAll(context);
         await Energy(1);
         await Draw(context, Number("Draw"));
@@ -98,6 +101,7 @@ public sealed class OstyAbsoluteGuard() : OstyCard(2, CardType.Skill, CardRarity
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("BONE_MASS_POWER"), BoneTips.For("GROW")];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await PowerCmd.Apply<AbsoluteBoneGuardPower>(context, Bearer, 1, Bearer, this);
         await Grow(context, Number("Grow"));
     }
@@ -114,8 +118,11 @@ public sealed class OstyColossusForm() : OstyCard(3, CardType.Power, CardRarity.
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Ethereal];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Grow", 4)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("GROW"), BoneTips.For("BONE_MASS_POWER")];
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        PowerCmd.Apply<ColossusFormPower>(context, Bearer, Number("Grow"), Bearer, this);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return PowerCmd.Apply<ColossusFormPower>(context, Bearer, Number("Grow"), Bearer, this);
+    }
     protected override void OnUpgrade()
     {
         RemoveKeyword(CardKeyword.Ethereal);
@@ -128,7 +135,10 @@ public sealed class OstyUnbrokenFrame() : OstyCard(2, CardType.Power, CardRarity
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [BoneTips.For("COLLAPSE"), BoneTips.For("GROW"), HoverTipFactory.ForEnergy(this)];
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        PowerCmd.Apply<UnbrokenFramePower>(context, Bearer, 1, Bearer, this);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return PowerCmd.Apply<UnbrokenFramePower>(context, Bearer, 1, Bearer, this);
+    }
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }

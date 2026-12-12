@@ -26,6 +26,7 @@ public sealed class OstyFetch() : OstyCard(1, CardType.Attack, CardRarity.Common
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(7, ValueProp.Move), new DynamicVar("Draw", 1)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         bool first = BoneMassService.State(Bearer).IsFirstFetch();
         await Hit(context, play);
         if (first && Bearer.IsAlive && !CombatManager.Instance.IsOverOrEnding)
@@ -45,6 +46,7 @@ public sealed class OstyHighFive() : OstyCard(1, CardType.Attack, CardRarity.Com
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<VulnerablePower>()];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await HitAll(context, play, DynamicVars.Damage.BaseValue);
         if (!Bearer.IsAlive || CombatManager.Instance.IsOverOrEnding)
             return;
@@ -77,7 +79,11 @@ public sealed class OstySnap() : OstyCard(3, CardType.Attack, CardRarity.Rare, T
         return true;
     }
 
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) => Hit(context, play);
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this, play.Target);
+        return Hit(context, play);
+    }
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(8);
 }
 
@@ -101,6 +107,7 @@ public sealed class OstyFlatten() : OstyCard(2, CardType.Attack, CardRarity.Comm
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await Hit(context, play);
         if (play.Target is { IsAlive: true })
             await PowerCmd.Apply<WeakPower>(context, play.Target, Number("Weak"), Bearer, this);
@@ -126,6 +133,7 @@ public sealed class OstyBoneToss() : OstyCard(1, CardType.Attack, CardRarity.Tok
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("STRIP")];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await Hit(context, play);
         if (play.Target is { IsAlive: true } && Bearer.IsAlive && !CombatManager.Instance.IsOverOrEnding &&
             await Strip(context, Number("Strip")) && play.Target.IsAlive && Bearer.IsAlive &&
@@ -146,6 +154,7 @@ public sealed class OstyKnuckleTap() : OstyCard(1, CardType.Attack, CardRarity.C
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("STRIP")];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         bool stripped = await Strip(context, Number("Strip"));
         await Attack(play, DynamicVars.Damage.BaseValue).WithHitCount(stripped ? 3 : 2).Targeting(play.Target!).Execute(context);
     }
@@ -160,6 +169,7 @@ public sealed class OstySicEm() : OstyCard(2, CardType.Attack, CardRarity.Rare, 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("GROW")];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this, play.Target);
         var attack = await Attack(play, DynamicVars.Damage.BaseValue).WithHitCount(3).Targeting(play.Target!).Execute(context);
         int unblockedHits = attack.Results.SelectMany(h => h).Count(h => h.UnblockedDamage > 0);
         for (int i = 0; i < unblockedHits; i++)
@@ -184,6 +194,7 @@ public sealed class OstyPullAggro() : OstyCard(1, CardType.Skill, CardRarity.Com
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("GROW")];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await Block(play);
         await Grow(context, Number("Grow"));
     }
@@ -203,7 +214,11 @@ public sealed class OstySpur() : OstyCard(1, CardType.Skill, CardRarity.Token, T
     public override CardPoolModel VisualCardPool => ModelDb.CardPool<RibwrightCardPool>();
     protected override IEnumerable<DynamicVar> CanonicalVars => [Growth(6)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("GROW")];
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) => Grow(context, Number("Grow"));
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
+        return Grow(context, Number("Grow"));
+    }
     protected override void OnUpgrade() => Upgrade("Grow", 3);
 }
 
@@ -219,6 +234,7 @@ public sealed class OstyShellReinforce() : OstyCard(1, CardType.Skill, CardRarit
     private protected override bool IsConditionalEffectActive => CombatState is not null && Bone >= BoneThreshold;
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await Block(play);
         if (Bone >= BoneThreshold)
             await Block(play, Number("ExtraBlock"));
@@ -237,6 +253,7 @@ public sealed class OstyStripDraw() : OstyCard(0, CardType.Skill, CardRarity.Com
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("STRIP")];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         if (await Strip(context, Number("Strip")) && Bearer.IsAlive && !CombatManager.Instance.IsOverOrEnding)
             await Draw(context, 2);
     }
@@ -250,6 +267,7 @@ public sealed class OstyBoneBattery() : OstyCard(0, CardType.Skill, CardRarity.C
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [BoneTips.For("STRIP"), HoverTipFactory.ForEnergy(this)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         if (await Strip(context, Number("Strip")))
             await Energy(1);
     }
@@ -265,6 +283,7 @@ public sealed class OstyIntimidatingWave() : OstyCard(1, CardType.Skill, CardRar
         [BoneTips.For("GROW"), HoverTipFactory.FromPower<WeakPower>(), HoverTipFactory.FromPower<StrengthPower>()];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await PowerCmd.Apply<WeakPower>(context, play.Target!, Number("Weak"), Bearer, this);
         await PowerCmd.Apply<OstyTempStrengthDownPower>(context, play.Target!, Number("StrengthLoss"), Bearer, this);
         await Grow(context, Number("Grow"));
@@ -286,6 +305,7 @@ public sealed class OstyScavengeBone() : OstyCard(1, CardType.Skill, CardRarity.
         CombatState is not null && IsMutable && BoneMassService.ActiveState(Bearer)?.LostBoneThisTurn == true;
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        global::Osty.Visuals.OstyCardMotion.Play(this);
         await Block(play);
         if (IsConditionalEffectActive)
             await Grow(context, Number("Grow"));
